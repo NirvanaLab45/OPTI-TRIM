@@ -1,0 +1,16 @@
+# Rust
+target/
+
+# Node / web
+node_modules/
+web/dist/
+
+# Generated WebAssembly package (built from engine/ by wasm-pack)
+web/src/engine-pkg/
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini

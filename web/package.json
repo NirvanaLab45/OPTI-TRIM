@@ -1,0 +1,26 @@
+{
+  "name": "opti-trim-web",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build:engine": "wasm-pack build ../engine --target web --out-dir ../web/src/engine-pkg --out-name engine",
+    "dev": "npm run build:engine && vite",
+    "dev:web": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run build:engine && tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.1",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

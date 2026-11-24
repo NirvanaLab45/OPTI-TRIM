@@ -1,0 +1,81 @@
+# OPTI-TRIM — Build Plan
+
+A modern, accessible, open replacement for SRIM-2013 (must not use the SRIM name, logo, code or data tables). MIT licensed. Developed locally for now.
+
+## Approved scope: Core set (A)
+
+1. Browser app, no install, works offline (PWA); physics engine in Rust compiled to WebAssembly
+2. Stopping / range calculator with live tables + plots and unit switching
+3. Target builder: drag-to-stack layers, materials library, formula parsing (`Al2O3`), auto densities/energies
+4. Ion transport simulation (TRIM-equivalent BCA, amorphous targets): quick (Kinchin-Pease) and full-cascade modes
+5. Multi-core runs, progress bar, pause/resume, live trajectory view
+6. Interactive results: range, vacancy, ionization, phonon, sputter profiles; 2D/3D cascades; histograms
+7. Damage in dpa (NRT and arc-dpa) with guidance on which mode to use
+8. Export CSV/JSON/PNG/SVG; import/export TRIM.IN; SRIM-compatible output layout
+9. Accessibility: keyboard, screen reader, colour-blind-safe palettes, dark mode, scalable text
+10. In-app help: "?" on every input, guided presets, plain-language result explanations
+
+Deferred: section B (Python API/CLI, shareable projects, comparison mode, experimental overlay, error bars, translations) and section C (dynamic targets, 3D geometry, channeling, rough surfaces, cloud/GPU).
+
+## Architecture
+
+```
+engine/   Rust crate — physics, no UI. Builds to:
+            - wasm (browser, run in Web Workers, one per core)
+            - native (tests, benchmarks; later the Python package)
+data/     Element table, materials library, stopping coefficients (from public sources, with citations)
+web/      React + TypeScript + Vite UI, accessible plotting, PWA service worker
+validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental data), compared in CI
+```
+
+## Phases
+
+### Phase 0 — Project setup
+- Repo, license, Rust workspace, Vite/React app (CI deferred until the project moves to GitHub)
+- Wasm build pipeline and a "hello engine" call from the UI
+- **Done when:** the web app loads and calls a Rust function in a Web Worker
+
+### Phase 1 — Physics data and stopping powers
+- Element table: Z, mass, natural density, displacement, lattice and surface binding energies
+- Nuclear stopping: ZBL universal potential (published 1985)
+- Electronic stopping: low-energy Lindhard-Scharff regime, high-energy Bethe-Bloch with corrections, interpolated between; fitted to public data (NIST PSTAR/ASTAR, ICRU 49/73, IAEA stopping database)
+- Compounds: Bragg additivity, with optional bonding correction
+- **Done when:** stopping curves match SRIM-2013 and experimental data within a stated tolerance for a reference set of ion/target pairs
+
+### Phase 2 — Stopping / range calculator (feature 2)
+- Range, projected range and straggling vs energy
+- Table + interactive plot UI, unit switching, CSV export
+- **Done when:** a user can pick an ion and target and get a table/plot equivalent to SRIM's "Stopping/Range Tables"
+
+### Phase 3 — Ion transport engine (features 4, 5)
+- Binary collision approximation: free-flight path, impact parameter, scattering angle (ZBL "magic formula" or quadrature), electronic losses between collisions
+- Multi-layer planar targets; backscatter, transmission, sputtering (planar surface barrier)
+- Quick (Kinchin-Pease) and full-cascade recoil modes
+- Seeded RNG for reproducibility; parallel across Web Workers; pause/resume
+- **Done when:** range, vacancy and sputter results agree with SRIM-2013 on the validation cases
+
+### Phase 4 — Target builder (feature 3)
+- Layer stack editor, formula parser, materials library search, auto-filled properties with overrides
+- **Done when:** any SRIM-expressible target can be built without typing numbers by hand
+
+### Phase 5 — Results, damage and export (features 6, 7, 8)
+- Depth profiles, 2D/3D cascade view, energy/angle histograms
+- NRT-dpa and arc-dpa, with in-context warnings on mode choice
+- CSV/JSON/PNG/SVG export; TRIM.IN import/export; SRIM-style output files
+- **Done when:** every SRIM output file has an equivalent view and export
+
+### Phase 6 — Accessibility, help, release (features 1, 9, 10)
+- Accessibility audit (keyboard, screen reader, contrast, colour-blind palettes, text scaling)
+- "?" help everywhere, guided presets, plain-language summaries
+- Offline PWA, public beta
+- **Done when:** passes an automated + manual accessibility audit and the full validation suite
+
+## Validation strategy
+- Reference cases cover light/heavy ions, low/high energy, elements/compounds, single/multi-layer
+- Expected values come from SRIM-2013 runs (the user has a local install) and published experimental data
+- CI fails if results drift outside tolerance
+
+## Decisions
+- Name: OPTI-TRIM
+- License: MIT
+- Hosting: local only for now; GitHub (CI + free static hosting) later
