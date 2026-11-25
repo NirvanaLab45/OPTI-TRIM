@@ -3,10 +3,11 @@
 //! - Hydrogen ions: fitted proton model ([`light_ion`]).
 //! - Helium ions: separately fitted helium model ([`light_ion`]).
 //! - Heavier ions: proton stopping at the same velocity × (Z1 ζ)², with ζ the
-//!   Brandt–Kitagawa effective charge ([`effective_charge`]). Not yet validated
-//!   against data (Phase 1b).
+//!   Brandt–Kitagawa effective charge ([`effective_charge`]), times a per-ion
+//!   correction fitted to measurements ([`heavy_ion`]).
 
 pub mod effective_charge;
+pub mod heavy_ion;
 pub mod light_ion;
 
 use crate::elements;
@@ -39,8 +40,10 @@ pub fn electronic_stopping_with(z1: u32, m1: f64, z2: u32, e_kev: f64, params: &
         2 => fitted_stopping(params, LightIon::Helium, z2f, target.mean_excitation_ev, t),
         _ => {
             let z1f = z1 as f64;
-            let zeta = heavy_ion_zeta(z1f, z2f, t, 1.0);
-            fitted_stopping(params, LightIon::Proton, z2f, target.mean_excitation_ev, t) * (z1f * zeta).powi(2)
+            let zeta = heavy_ion_zeta(z1f, z2f, t, heavy_ion::FERMI_VELOCITY);
+            fitted_stopping(params, LightIon::Proton, z2f, target.mean_excitation_ev, t)
+                * (z1f * zeta).powi(2)
+                * heavy_ion::correction(z1, t)
         }
     }
 }

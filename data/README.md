@@ -10,6 +10,7 @@ Data compiled into the engine. Every value comes from a public source or from ou
 | `scatter_table.bin` | ln sin²(θ/2) of the ZBL universal potential on a (ln ε, ln b) grid, 301 × 386 | Computed from the exact scattering integral by `cargo run --release --example build_scatter_table` |
 | `proton_electronic_fit.csv` | Fitted parameters a1, a5, a3, k of the proton electronic-stopping model, per element, with fit RMS and worst error (%) | Our fit to NIST PSTAR (`cargo run --release --example fit_electronic`) |
 | `helium_electronic_fit.csv` | Same, for helium ions | Our fit to NIST ASTAR |
+| `heavy_ion_corrections.csv` | Per-ion correction to heavy-ion (Z1 ≥ 3) electronic stopping: ln(factor) at 1.5, 11, 50, 224 and 2000 keV/u, fading to none at 20 MeV/u; number of measurements used. Ions without enough data in a band are interpolated from neighbors. The global Fermi velocity (1.54) is in `engine/src/electronic/heavy_ion.rs`. | Our fit to measurements in the IAEA stopping-power database (`cargo run --release --example fit_heavy_ion`; see `validation/iaea/README.md`) |
 
 The model these parameters belong to is documented in `engine/src/electronic/light_ion.rs`.
 

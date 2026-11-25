@@ -8,13 +8,13 @@ Independent reference (NIST PSTAR/ASTAR). The ± is the Monte Carlo standard err
 
 | Ion | Energy | Target | Ions | OPTI-TRIM mean depth | NIST projected range | Difference | Depth straggling | ms/ion |
 |---|---|---|---|---|---|---|---|---|
-| H | 10 keV | Si | 1000 | 135.0 ± 1.2 nm | 125.5 nm | +7.6% | 38.7 nm | 0.24 |
-| H | 100 keV | Si | 1000 | 845.0 ± 2.5 nm | 842.1 nm | +0.3% | 80.2 nm | 1.01 |
-| H | 1000 keV | Si | 300 | 16177.4 ± 30.9 nm | 16158.8 nm | +0.1% | 535.6 nm | 26.20 |
-| H | 100 keV | Au | 1000 | 385.8 ± 3.6 nm | 385.4 nm | +0.1% | 115.1 nm | 1.33 |
-| He | 100 keV | Si | 1000 | 679.8 ± 4.1 nm | 665.2 nm | +2.2% | 128.8 nm | 1.58 |
-| He | 1000 keV | Si | 500 | 3535.3 ± 8.8 nm | 3523.6 nm | +0.3% | 196.2 nm | 6.99 |
-| He | 1000 keV | Au | 1000 | 1427.2 ± 7.6 nm | 1442.0 nm | -1.0% | 239.7 nm | 4.46 |
+| H | 10 keV | Si | 1000 | 135.0 ± 1.2 nm | 125.5 nm | +7.6% | 38.7 nm | 0.16 |
+| H | 100 keV | Si | 1000 | 845.0 ± 2.5 nm | 842.1 nm | +0.3% | 80.2 nm | 0.69 |
+| H | 1000 keV | Si | 300 | 16177.4 ± 30.9 nm | 16158.8 nm | +0.1% | 535.6 nm | 10.98 |
+| H | 100 keV | Au | 1000 | 385.8 ± 3.6 nm | 385.4 nm | +0.1% | 115.1 nm | 0.53 |
+| He | 100 keV | Si | 1000 | 679.8 ± 4.1 nm | 665.2 nm | +2.2% | 128.8 nm | 0.64 |
+| He | 1000 keV | Si | 500 | 3535.3 ± 8.8 nm | 3523.6 nm | +0.3% | 196.2 nm | 2.63 |
+| He | 1000 keV | Au | 1000 | 1427.2 ± 7.6 nm | 1442.0 nm | -1.0% | 239.7 nm | 1.50 |
 
 Worst difference: 7.6%.
 
@@ -26,12 +26,12 @@ Model-to-model consistency: the Monte Carlo mean depth against the first-order p
 
 | Ion | Energy | Target | Ions | Monte Carlo mean depth | Theory | Difference | Depth straggling |
 |---|---|---|---|---|---|---|---|
-| B | 10 keV | Si | 2000 | 41.31 nm | 37.72 nm | +9.5% | 18.98 nm |
-| B | 100 keV | Si | 2000 | 329.00 nm | 322.19 nm | +2.1% | 76.98 nm |
-| As | 100 keV | Si | 2000 | 63.49 nm | 61.81 nm | +2.7% | 21.22 nm |
-| P | 50 keV | Si | 2000 | 64.68 nm | 61.39 nm | +5.4% | 24.96 nm |
-| Ar | 1 keV | Cu | 2000 | 1.35 nm | 1.29 nm | +5.2% | 0.78 nm |
-| Au | 100 keV | Au | 2000 | 10.88 nm | 10.57 nm | +2.9% | 6.04 nm |
+| B | 10 keV | Si | 2000 | 39.80 nm | 36.64 nm | +8.6% | 17.97 nm |
+| B | 100 keV | Si | 2000 | 298.56 nm | 293.12 nm | +1.9% | 67.60 nm |
+| As | 100 keV | Si | 2000 | 68.93 nm | 66.69 nm | +3.3% | 24.52 nm |
+| P | 50 keV | Si | 2000 | 68.21 nm | 64.28 nm | +6.1% | 27.31 nm |
+| Ar | 1 keV | Cu | 2000 | 1.36 nm | 1.29 nm | +5.3% | 0.79 nm |
+| Au | 100 keV | Au | 2000 | 10.91 nm | 10.59 nm | +3.0% | 6.08 nm |
 
 ## Sputtering and damage (full cascade)
 
@@ -39,9 +39,9 @@ Reported for comparison with SRIM-2013 runs (reference values to be added). Defa
 
 | Ion | Energy | Target | Ions | Sputter yield (atoms/ion) | Backscattered | Vacancies/ion (full cascade) | Vacancies/ion (quick, NRT) | Energy balance error |
 |---|---|---|---|---|---|---|---|---|
-| Ar | 1 keV | Cu | 2000 | 2.120 | 7.6% | 13.3 | 10.2 | -5.6e-16 |
-| Ar | 1 keV | Si | 2000 | 0.343 | 0.1% | 20.9 | 19.2 | -3.3e-16 |
-| Ar | 1 keV | Au | 2000 | 1.248 | 29.4% | 12.6 | 10.2 | 2.2e-16 |
-| Ar | 5 keV | Cu | 2000 | 3.650 | 5.6% | 64.0 | 49.3 | 1.3e-15 |
-| He | 1 keV | W | 2000 | 0.024 | 43.3% | 0.0 | 0.0 | -1.1e-16 |
-| Si | 100 keV | Si | 2000 | 0.549 | 0.1% | 945.5 | 1026.3 | 1.6e-15 |
+| Ar | 1 keV | Cu | 2000 | 3.069 | 7.6% | 14.1 | 10.3 | 1.8e-15 |
+| Ar | 1 keV | Si | 2000 | 0.360 | 0.1% | 21.5 | 19.4 | -8.9e-16 |
+| Ar | 1 keV | Au | 2000 | 1.304 | 29.6% | 12.9 | 10.4 | 6.7e-16 |
+| Ar | 5 keV | Cu | 2000 | 5.216 | 5.8% | 69.5 | 49.8 | 1.6e-15 |
+| He | 1 keV | W | 2000 | 0.025 | 43.3% | 0.0 | 0.0 | -2.2e-16 |
+| Si | 100 keV | Si | 2000 | 0.619 | 0.1% | 1029.1 | 1071.4 | 1.3e-15 |

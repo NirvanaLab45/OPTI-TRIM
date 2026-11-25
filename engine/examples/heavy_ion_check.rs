@@ -58,7 +58,23 @@ fn main() {
         all_now.extend(now);
         all_fit.extend(fit);
     }
-    println!("\nOverall RMS: now {:.1}%, with per-target v_F {:.1}%", rms(&all_now) * 100.0, rms(&all_fit) * 100.0);
+    println!("\nOverall RMS: uncalibrated model (v_F = 1) {:.1}%, with per-target v_F {:.1}%", rms(&all_now) * 100.0, rms(&all_fit) * 100.0);
+
+    // The engine as it actually runs (global v_F plus per-ion corrections).
+    let mut engine_err = Vec::new();
+    let mut engine_by_band: BTreeMap<i64, Vec<f64>> = BTreeMap::new();
+    for line in csv.lines().skip(1) {
+        let f: Vec<f64> = line.split(',').map(|x| x.parse().unwrap()).collect();
+        let (z1, z2, e, se) = (f[0] as u32, f[1] as u32, f[2], f[4]);
+        let s = opti_trim_engine::electronic::electronic_stopping(z1, default_ion_mass(z1).unwrap(), z2, e);
+        let r = (s / se).ln();
+        engine_err.push(r);
+        engine_by_band.entry((f[3].log10()).floor() as i64).or_default().push(r);
+    }
+    println!("Engine as shipped: overall RMS {:.1}%", rms(&engine_err) * 100.0);
+    for (k, v) in &engine_by_band {
+        println!("  10^{k}–10^{} keV/u: RMS {:.1}%", k + 1, rms(v) * 100.0);
+    }
     println!("\nRemaining mean error by ion (with fitted v_F), low velocity (≤ 20 keV/u) and all:");
     let mut low: BTreeMap<u32, Vec<f64>> = BTreeMap::new();
     for (z2, pts) in &by_target {

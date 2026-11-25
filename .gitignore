@@ -14,3 +14,8 @@ web/src/engine-pkg/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# IAEA stopping-power data: downloaded locally, not redistributed (see validation/iaea/README.md)
+validation/iaea/*.zip
+validation/iaea/*.csv
+

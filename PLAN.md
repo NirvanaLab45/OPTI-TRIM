@@ -45,8 +45,9 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 - **Result:** fitted elements within ~1–3% RMS from 1 keV/u to 500 MeV/u. Above 1 MeV/u everything is within ~5%. Below 1 MeV/u, interpolated elements and compounds can be 10–30% off (worst 60%+); heavy ions are unvalidated.
 
 ### Phase 1b — Stopping-power accuracy (follow-up)
+- ✅ Heavy-ion electronic stopping calibrated to 105,000 IAEA measurements (2026-11-24): global Fermi velocity 1.54 plus per-ion corrections at five velocities. Error vs SRIM-2013 tables (not used in the fit) fell from 32% to 15% RMS; As 100 keV in Si range now −2.6% vs SRIM (was −10%); Ar→Cu sputtering 3.05 atoms/ion (measured ~2.5–3.5)
+- Open: sputtering and full-cascade damage for heavier targets remain low vs SRIM (Ar→Au 1.3 vs 4.2 atoms/ion; vacancies ~½). Recoils there move far slower than any measurement, so check cascade transport against measured sputter yields
 - Per-element low-energy data for the ~67 elements NIST doesn't cover (IAEA stopping-power database), to replace Z2 interpolation
-- Heavy-ion validation and tuning (IAEA data; SRIM-2013 comparison runs), including per-element Fermi velocities
 - Compound correction for chemical bonding / physical state (oxides, water, organics)
 - Gas vs solid phase handling; density effect above ~500 MeV/u
 - Displacement, lattice and surface binding energies (needed by Phase 3)

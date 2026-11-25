@@ -61,8 +61,9 @@ fn nitrogen_in_sm2fe17_matches_srim() {
 
 #[test]
 fn argon_sputters_copper() {
-    // Recorded 2.12 atoms/ion (2000 ions); experiments give roughly 2–3.
+    // Recorded 3.05 atoms/ion (20,000 ions) after the heavy-ion stopping
+    // calibration; measured yields are roughly 2.5–3.5 (SRIM-2013 gives 4.0).
     let s = run(18, 1.0, "Cu", 20.0, DamageMode::Full, 400);
-    assert!((1.6..2.7).contains(&s.sputter_yield), "yield {}", s.sputter_yield);
+    assert!((2.4..3.6).contains(&s.sputter_yield), "yield {}", s.sputter_yield);
     assert!(s.energy_balance_error.abs() < 1e-9);
 }
