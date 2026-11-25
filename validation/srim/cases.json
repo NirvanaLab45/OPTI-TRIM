@@ -1,5 +1,5 @@
 {
-  "source": "SRIM-2013.00 runs by the project author (TDATA.txt and RANGE.txt headline results). Only the summary numbers are recorded here.",
+  "source": "SRIM-2013.00 runs (TDATA.txt and RANGE.txt headline results; sputter yields counted from TRIMOUT.txt). Nitrogen cases: the project author's own runs. Other cases: run 2026-11-24 in SRIM's batch mode with OPTI-TRIM's default binding energies and lattice binding 0, sputtering cases in 'monolayer collision steps / surface sputtering' mode. Only the summary numbers are recorded here.",
   "cases": [
     {
       "name": "N 10 keV into Sm2Fe17",
@@ -48,6 +48,54 @@
       "binding": [{ "z": 26, "ed": 25, "es": 4.34 }],
       "latticeBindingEv": 3, "mode": "quick",
       "srim": { "ions": 5000, "rangeA": 596.67, "straggleA": 262.17, "radialRangeA": 393.5, "radialStraggleA": 194.3, "backscattered": 238, "transmitted": 0, "vacanciesPerIon": 303.52 }
+    },
+    {
+      "name": "H 100 keV into Si",
+      "ionZ": 1, "ionMass": 1.008, "energyKeV": 100, "angleDeg": 0,
+      "formula": "Si", "density": 2.33, "thicknessNm": 2000,
+      "binding": [{ "z": 14, "ed": 15, "es": 4.63 }],
+      "latticeBindingEv": 0, "mode": "quick",
+      "srim": { "ions": 2000, "rangeA": 8541.1, "straggleA": 837.14, "radialRangeA": 1397, "radialStraggleA": 845.6, "backscattered": 0, "transmitted": 0, "vacanciesPerIon": 12.457 }
+    },
+    {
+      "name": "B 10 keV into Si",
+      "ionZ": 5, "ionMass": 11.009, "energyKeV": 10, "angleDeg": 0,
+      "formula": "Si", "density": 2.33, "thicknessNm": 200,
+      "binding": [{ "z": 14, "ed": 15, "es": 4.63 }],
+      "latticeBindingEv": 0, "mode": "quick",
+      "srim": { "ions": 2000, "rangeA": 418.85, "straggleA": 188.93, "radialRangeA": 251.9, "radialStraggleA": 128.5, "backscattered": 57, "transmitted": 0, "vacanciesPerIon": 121.95 }
+    },
+    {
+      "name": "As 100 keV into Si",
+      "ionZ": 33, "ionMass": 74.922, "energyKeV": 100, "angleDeg": 0,
+      "formula": "Si", "density": 2.33, "thicknessNm": 200,
+      "binding": [{ "z": 14, "ed": 15, "es": 4.63 }],
+      "latticeBindingEv": 0, "mode": "quick",
+      "srim": { "ions": 2000, "rangeA": 713.39, "straggleA": 244.78, "radialRangeA": 227.2, "radialStraggleA": 131.4, "backscattered": 0, "transmitted": 0, "vacanciesPerIon": 1674.1 }
+    },
+    {
+      "name": "Ar 1 keV into Cu (sputtering)",
+      "ionZ": 18, "ionMass": 39.962, "energyKeV": 1, "angleDeg": 0,
+      "formula": "Cu", "density": 8.96, "thicknessNm": 20,
+      "binding": [{ "z": 29, "ed": 30, "es": 3.49 }],
+      "latticeBindingEv": 0, "mode": "full",
+      "srim": { "ions": 2000, "rangeA": 14.182, "straggleA": 8.3298, "radialRangeA": 10.63, "radialStraggleA": 5.875, "backscattered": 144, "transmitted": 0, "vacanciesPerIon": 23.927, "sputterYield": 4.017 }
+    },
+    {
+      "name": "Ar 1 keV into Si (sputtering)",
+      "ionZ": 18, "ionMass": 39.962, "energyKeV": 1, "angleDeg": 0,
+      "formula": "Si", "density": 2.33, "thicknessNm": 20,
+      "binding": [{ "z": 14, "ed": 15, "es": 4.63 }],
+      "latticeBindingEv": 0, "mode": "full",
+      "srim": { "ions": 2000, "rangeA": 35.071, "straggleA": 15.2, "radialRangeA": 18.35, "radialStraggleA": 9.674, "backscattered": 2, "transmitted": 0, "vacanciesPerIon": 31.616, "sputterYield": 0.631 }
+    },
+    {
+      "name": "Ar 1 keV into Au (sputtering)",
+      "ionZ": 18, "ionMass": 39.962, "energyKeV": 1, "angleDeg": 0,
+      "formula": "Au", "density": 19.32, "thicknessNm": 20,
+      "binding": [{ "z": 79, "ed": 25, "es": 3.81 }],
+      "latticeBindingEv": 0, "mode": "full",
+      "srim": { "ions": 2000, "rangeA": 16.684, "straggleA": 10.086, "radialRangeA": 15.76, "radialStraggleA": 8.799, "backscattered": 546, "transmitted": 0, "vacanciesPerIon": 24.864, "sputterYield": 4.197 }
     }
   ]
 }
