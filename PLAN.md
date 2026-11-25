@@ -35,12 +35,21 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 - Wasm build pipeline and a "hello engine" call from the UI
 - **Done when:** the web app loads and calls a Rust function in a Web Worker
 
-### Phase 1 — Physics data and stopping powers
-- Element table: Z, mass, natural density, displacement, lattice and surface binding energies
-- Nuclear stopping: ZBL universal potential (published 1985)
-- Electronic stopping: low-energy Lindhard-Scharff regime, high-energy Bethe-Bloch with corrections, interpolated between; fitted to public data (NIST PSTAR/ASTAR, ICRU 49/73, IAEA stopping database)
-- Compounds: Bragg additivity, with optional bonding correction
-- **Done when:** stopping curves match SRIM-2013 and experimental data within a stated tolerance for a reference set of ion/target pairs
+### Phase 1 — Physics data and stopping powers ✅ (2026-11-24)
+- Element table (Z, mass, I, density) for Z = 1–92 from NIST
+- Nuclear stopping: ZBL universal potential
+- Electronic stopping: Biersack–Varelas interpolation between a velocity-proportional low-energy term and relativistic Bethe, with 4 parameters per element fitted separately for protons (PSTAR) and helium (ASTAR); interpolated in Z2 for other elements
+- Heavy ions: proton stopping × Brandt–Kitagawa effective charge
+- Compounds: Bragg additivity; formula parser
+- Validation report + regression test against NIST (validation/REPORT.md)
+- **Result:** fitted elements within ~1–3% RMS from 1 keV/u to 500 MeV/u. Above 1 MeV/u everything is within ~5%. Below 1 MeV/u, interpolated elements and compounds can be 10–30% off (worst 60%+); heavy ions are unvalidated.
+
+### Phase 1b — Stopping-power accuracy (follow-up)
+- Per-element low-energy data for the ~67 elements NIST doesn't cover (IAEA stopping-power database), to replace Z2 interpolation
+- Heavy-ion validation and tuning (IAEA data; SRIM-2013 comparison runs), including per-element Fermi velocities
+- Compound correction for chemical bonding / physical state (oxides, water, organics)
+- Gas vs solid phase handling; density effect above ~500 MeV/u
+- Displacement, lattice and surface binding energies (needed by Phase 3)
 
 ### Phase 2 — Stopping / range calculator (feature 2)
 - Range, projected range and straggling vs energy

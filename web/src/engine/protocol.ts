@@ -7,6 +7,15 @@
 export interface EngineMethods {
   version: { args: []; result: string };
   add: { args: [number, number]; result: number };
+  /**
+   * [electronic, nuclear] stopping in eV/(1e15 atoms/cm²).
+   * Args: ion Z, ion mass in u (0 = default), target formula, density g/cm³
+   * (0 = element default), energy in keV.
+   */
+  stoppingPower: {
+    args: [ionZ: number, ionMass: number, formula: string, density: number, energyKeV: number];
+    result: [electronic: number, nuclear: number];
+  };
 }
 
 export type Method = keyof EngineMethods;

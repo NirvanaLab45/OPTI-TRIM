@@ -1,3 +1,18 @@
 # data/
 
-Element and material data used by the engine, starting in Phase 1. Every value must cite a published, public source. Do not copy SRIM's data tables.
+Data compiled into the engine. Every value comes from a public source or from our own fits to public data. Nothing is copied from SRIM.
+
+| File | Contents | Source |
+|---|---|---|
+| `elements.csv` | Z, symbol, name, Z/A, mean atomic mass (= Z ÷ Z/A), mean excitation energy I, density, for Z = 1–92 | NIST X-Ray Mass Attenuation Coefficients, Table 1 (J. H. Hubbell & S. M. Seltzer), https://physics.nist.gov/PhysRefData/XrayMassCoef/tab1.html. Densities for At (85) and Fr (87) are nominal (10 g/cm³). Gas densities are at ~1 atm. |
+| `proton_electronic_fit.csv` | Fitted parameters a1, a5, a3, k of the proton electronic-stopping model, per element, with fit RMS and worst error (%) | Our fit to NIST PSTAR (`cargo run --release --example fit_electronic`) |
+| `helium_electronic_fit.csv` | Same, for helium ions | Our fit to NIST ASTAR |
+
+The model these parameters belong to is documented in `engine/src/electronic/light_ion.rs`.
+
+To regenerate the fits after changing the model:
+
+```powershell
+cargo run --release --example fit_electronic
+cargo run --release --example validate
+```

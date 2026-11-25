@@ -1,7 +1,16 @@
 //! OPTI-TRIM physics engine.
 //!
-//! Phase 0 only proves the plumbing: the browser can load this crate as
-//! WebAssembly inside a Web Worker and call into it. Physics arrives in Phase 1.
+//! Units used throughout: energy in keV (lab frame) unless named otherwise,
+//! energy per mass `t` in keV/u, masses in u, stopping cross-sections in
+//! eV/(1e15 atoms/cm²) (see [`units`] for conversions).
+
+pub mod constants;
+pub mod electronic;
+pub mod elements;
+pub mod nuclear;
+pub mod stopping;
+pub mod target;
+pub mod units;
 
 use wasm_bindgen::prelude::*;
 
@@ -19,6 +28,28 @@ pub fn engine_version() -> String {
 #[wasm_bindgen]
 pub fn add(a: f64, b: f64) -> f64 {
     a + b
+}
+
+/// Stopping of ion `z1` (mass `m1` u; 0 = default mass) at `energy_kev` in the
+/// material `formula` (density g/cm³; 0 = element default).
+/// Returns [electronic, nuclear] in eV/(1e15 atoms/cm²).
+#[wasm_bindgen(js_name = stoppingPower)]
+pub fn stopping_power_js(
+    z1: u32,
+    m1: f64,
+    formula: &str,
+    density: f64,
+    energy_kev: f64,
+) -> Result<Vec<f64>, JsError> {
+    let m1 = if m1 > 0.0 {
+        m1
+    } else {
+        stopping::default_ion_mass(z1).ok_or_else(|| JsError::new("Ion Z must be 1–92."))?
+    };
+    let density = (density > 0.0).then_some(density);
+    let material = target::Material::from_formula(formula, density).map_err(|e| JsError::new(&e.0))?;
+    let s = stopping::stopping_in_material(z1, m1, &material, energy_kev).map_err(|e| JsError::new(&e.0))?;
+    Ok(vec![s.electronic, s.nuclear])
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@
 
 An open, accessible simulator for the stopping and range of ions in matter. It runs in any modern web browser, with a physics engine written in Rust and compiled to WebAssembly.
 
-> Status: Phase 0 (project skeleton). See [PLAN.md](PLAN.md) for the roadmap.
+> Status: Phase 1 (stopping powers) done. The engine computes electronic and nuclear stopping for any ion in any element or compound, validated against NIST ([validation/REPORT.md](validation/REPORT.md)). No calculator screen yet; that's Phase 2. See [PLAN.md](PLAN.md) for the roadmap.
 
 ## Project layout
 
@@ -10,8 +10,8 @@ An open, accessible simulator for the stopping and range of ions in matter. It r
 |---|---|
 | `engine/` | Rust physics engine (no UI). Compiles to WebAssembly for the browser and natively for tests. |
 | `web/` | React + TypeScript interface. Runs the engine in a background Web Worker. |
-| `data/` | Element and material data, with sources (from Phase 1). |
-| `validation/` | Reference cases compared against SRIM-2013 and experiment (from Phase 1). |
+| `data/` | Element data and fitted stopping parameters, with sources. |
+| `validation/` | NIST reference tables and the accuracy report. |
 
 ## Prerequisites
 
@@ -31,7 +31,9 @@ Then open http://localhost:5173. `npm run dev` compiles the engine to WebAssembl
 
 | Command | Where | What it does |
 |---|---|---|
-| `cargo test` | repo root | Runs the engine's unit tests |
+| `cargo test` | repo root | Runs the engine's unit tests and the NIST accuracy guard |
+| `cargo run --release --example validate` | repo root | Regenerates `validation/REPORT.md` |
+| `cargo run --release --example fit_electronic` | repo root | Re-fits stopping parameters to NIST (several minutes) |
 | `npm run build` | `web/` | Production build into `web/dist/` |
 | `npm run build:engine` | `web/` | Rebuilds only the WebAssembly engine |
 | `npm run typecheck` | `web/` | Type-checks the interface code |
