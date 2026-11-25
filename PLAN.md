@@ -101,6 +101,14 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 - ✅ Save any chart as PNG or SVG (colors resolved for use outside the page; title, legend and axis labels included); ion-path views save as PNG
 - Not planned: COLLISON.txt (every collision of every ion; too large to keep in the browser) and RANGE_3D.txt (could be added from stop positions if wanted)
 
+### Phase 6 progress (2026-11-25)
+- ✅ Automated audit (axe-core, both tabs, light and dark, dialog and all help panels open): 0 violations
+- ✅ Colors: `npm run check:colors` checks text/UI contrast (WCAG AA), chart colors ≥ 3:1, and series pairs under simulated color blindness; light colors 3–6 and dark 6–7 changed to pass; form-control borders raised to ≥ 3:1
+- ✅ Reflow at 320 px (fixed a hidden file input that forced sideways scrolling), 200% text, WCAG text spacing, keyboard walk (logical order, visible focus, no traps)
+- ✅ "?" help on every setting and result, plain-language result summaries on both tabs, five worked examples
+- ✅ Offline: installable web app (manifest, icons) with a service worker that caches the whole build; tested by stopping the server and running a simulation
+- Open: manual screen-reader pass (NVDA/VoiceOver); help buttons are disabled while a run is in progress; public beta needs hosting (local-only for now)
+
 ### Phase 6 — Accessibility, help, release (features 1, 9, 10)
 - Accessibility audit (keyboard, screen reader, contrast, colour-blind palettes, text scaling)
 - "?" help everywhere, guided presets, plain-language summaries

@@ -1,12 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
-import type { ElementInfo, ElementOverride, MergedResult, SimConfig } from '../engine/protocol';
+import type { ElementInfo, ElementOverride, MergedResult, SimConfig, Summary, Tally } from '../engine/protocol';
 import { SimulationRunner, defaultWorkerCount, type RunProgress } from '../engine/runner';
 import { ENERGY_UNITS, formatEnergy, formatNumber, toKeV, type EnergyUnitId } from '../units';
 import { ElementInsertButton, ElementSelect } from './ElementPicker';
 import LineChart, { type ChartSeries } from './LineChart';
 import SettingsPanel, { NARROW_QUERY } from './SettingsPanel';
 import TrajectoryView from './TrajectoryView';
+import { LabelRow } from './Help';
 import CascadeView3D from './CascadeView3D';
 import { exportCanvas } from '../chartExport';
 import { makeZip } from '../zip';
@@ -20,6 +21,66 @@ interface LayerInput {
   /** Layer name from an imported TRIM.IN; dropped when the material is edited. */
   name?: string;
 }
+
+/** Worked examples: each loads a complete setup and says what it shows. */
+interface Example {
+  id: string;
+  name: string;
+  about: string;
+  ionZ: number;
+  energy: string;
+  unit: EnergyUnitId;
+  angle: string;
+  layers: Omit<LayerInput, 'id'>[];
+  mode: 'quick' | 'full';
+  ions: string;
+}
+
+const EXAMPLES: Example[] = [
+  {
+    id: 'doping',
+    name: 'Doping silicon with boron',
+    about: 'How chips are made: boron ions are shot into silicon to change how it conducts. Look at how deep they stop (Where ions stop) and how wide the spread is.',
+    ionZ: 5, energy: '50', unit: 'keV', angle: '7',
+    layers: [{ formula: 'Si', density: '', thickness: '500', unit: 'nm' }],
+    mode: 'quick', ions: '2000',
+  },
+  {
+    id: 'oxide',
+    name: 'Implanting through an oxide layer',
+    about: 'Phosphorus through a 20 nm silicon dioxide film into silicon: a two-layer target. Compare where ions stop with the layer boundary marked on the charts.',
+    ionZ: 15, energy: '30', unit: 'keV', angle: '0',
+    layers: [
+      { formula: 'SiO2', density: '2.2', thickness: '20', unit: 'nm' },
+      { formula: 'Si', density: '', thickness: '200', unit: 'nm' },
+    ],
+    mode: 'quick', ions: '2000',
+  },
+  {
+    id: 'sputter',
+    name: 'Sputtering copper with argon',
+    about: 'Argon ions knocking copper atoms off the surface, as in thin-film deposition and surface cleaning. Read the sputter yield and look at the cascades in the 3D view.',
+    ionZ: 18, energy: '1', unit: 'keV', angle: '0',
+    layers: [{ formula: 'Cu', density: '', thickness: '20', unit: 'nm' }],
+    mode: 'full', ions: '2000',
+  },
+  {
+    id: 'steel',
+    name: 'Radiation damage in iron',
+    about: 'Iron ions into iron, the standard way to mimic neutron damage in reactor steels. Set a fluence in the dpa panel to compare NRT-dpa with arc-dpa.',
+    ionZ: 26, energy: '5', unit: 'MeV', angle: '0',
+    layers: [{ formula: 'Fe', density: '', thickness: '3', unit: 'µm' }],
+    mode: 'quick', ions: '1000',
+  },
+  {
+    id: 'foil',
+    name: 'Alpha particles through gold foil',
+    about: 'Like the Geiger–Marsden experiment: 5 MeV helium ions through 1 µm of gold. Almost all pass through and lose part of their energy; see Ions leaving the target.',
+    ionZ: 2, energy: '5', unit: 'MeV', angle: '0',
+    layers: [{ formula: 'Au', density: '', thickness: '1', unit: 'µm' }],
+    mode: 'quick', ions: '2000',
+  },
+];
 
 const SPECIES_COLORS = ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5', '--series-6', '--series-7', '--series-8'];
 const DASHES = [undefined, '6 4', '2 3', '10 3 2 3', '1 3', '8 2', '4 2 1 2', '12 4'];
@@ -41,6 +102,41 @@ export function formatLength(nm: number): string {
 
 const percent = (x: number) => `${formatNumber(x * 100)}%`;
 
+/** The headline result in a few plain sentences. */
+function plainSummary(cfg: SimConfig, s: Summary, t: Tally, ionName: string): string {
+  const names = cfg.layers.map((l) => l.name || l.formula);
+  const target = names.length > 1 ? `target (${names.join(' on ')})` : names[0];
+  const parts: string[] = [];
+  const name = ionName.toLowerCase();
+  // Plain language: two significant figures is plenty.
+  const r2 = (v: number) => Number(v.toPrecision(2));
+  const pct = (x: number) => `${x < 0.1 ? r2(x * 100) : Math.round(x * 100)}%`;
+  if (s.stoppedFraction > 0) {
+    const lo = Math.max(0, s.meanDepthNm - s.straggleNm);
+    parts.push(
+      `${formatEnergy(cfg.energyKeV)} ${name} ions come to rest about ${formatLength(r2(s.meanDepthNm))} into the ${target}, about two thirds of them between ${formatLength(r2(lo))} and ${formatLength(r2(s.meanDepthNm + s.straggleNm))}.`,
+    );
+  } else {
+    parts.push(`None of the ${formatEnergy(cfg.energyKeV)} ${name} ions come to rest in the ${target}.`);
+  }
+  const out: string[] = [];
+  if (s.backscatterFraction >= 0.001) out.push(`${pct(s.backscatterFraction)} bounce back out of the surface`);
+  if (s.transmitFraction >= 0.001) out.push(`${pct(s.transmitFraction)} pass right through`);
+  if (out.length) parts.push(out.join(' and ').replace(/^./, (c) => c.toUpperCase()) + '.');
+  if (t.transmitted > 0 && s.transmitFraction >= 0.01) {
+    const meanOut = t.transmitEnergy / t.transmitted / 1000; // keV
+    parts.push(`Those that get through leave with about ${formatEnergy(r2(meanOut))} on average, having lost ${pct(1 - meanOut / cfg.energyKeV)} of their energy.`);
+  }
+  parts.push(
+    cfg.mode === 'full'
+      ? `Each ion knocks about ${formatNumber(r2(s.vacanciesPerIon))} atoms out of place, counting the whole cascade, and sputters ${formatNumber(r2(s.sputterYield))} atoms from the surface.`
+      : `Each ion displaces about ${formatNumber(r2(s.vacanciesPerIon))} atoms (NRT estimate).`,
+  );
+  parts.push(`${pct(s.energy.ionizationIon + s.energy.ionizationRecoil)} of the energy goes into exciting electrons, which mostly ends up as heat.`);
+  if (t.ions < 1000) parts.push(`These are from only ${t.ions.toLocaleString()} ions, so expect a few percent of statistical noise.`);
+  return parts.join(' ');
+}
+
 export default function SimulationPage() {
   const [elements, setElements] = useState<ElementInfo[]>([]);
   const [ionZ, setIonZ] = useState(5);
@@ -57,6 +153,23 @@ export default function SimulationPage() {
   // Binding energies imported from a TRIM.IN (null = OPTI-TRIM defaults).
   const [binding, setBinding] = useState<{ overrides: ElementOverride[]; latticeBindingEv: number } | null>(null);
   const [importNote, setImportNote] = useState<{ ok: boolean; text: string; warnings: string[] } | null>(null);
+  const [exampleId, setExampleId] = useState('');
+
+  function loadExample(id: string) {
+    setExampleId(id);
+    const x = EXAMPLES.find((e) => e.id === id);
+    if (!x) return;
+    setIonZ(x.ionZ);
+    setIonMass('');
+    setEnergy(x.energy);
+    setEnergyUnit(x.unit);
+    setAngle(x.angle);
+    setLayers(x.layers.map((l) => ({ ...l, id: nextLayerId++ })));
+    setMode(x.mode);
+    setIons(x.ions);
+    setBinding(null);
+    setImportNote(null);
+  }
   const fileRef = useRef<HTMLInputElement>(null);
   const [showRecoils, setShowRecoils] = useState(true);
   const [pathView, setPathView] = useState<'side' | '3d'>('side');
@@ -69,7 +182,7 @@ export default function SimulationPage() {
   const configRef = useRef<SimConfig | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId(), pathView: useId() };
+  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId(), pathView: useId(), example: useId() };
 
   useEffect(() => {
     callEngine('elementTable').then(setElements).catch((e: Error) => setFormError(e.message));
@@ -427,6 +540,25 @@ export default function SimulationPage() {
           </>
         }
       >
+        <div className="examples">
+          <label htmlFor={ids.example}>Start from an example</label>
+          <select
+            id={ids.example}
+            value={exampleId}
+            disabled={running || paused}
+            onChange={(e) => loadExample(e.target.value)}
+            aria-describedby={`${ids.example}-h`}
+          >
+            <option value="">Choose an example…</option>
+            {EXAMPLES.map((x) => (
+              <option key={x.id} value={x.id}>{x.name}</option>
+            ))}
+          </select>
+          <p id={`${ids.example}-h`} className="hint" aria-live="polite">
+            {EXAMPLES.find((x) => x.id === exampleId)?.about ?? 'Fills in every setting below; then press Run.'}
+          </p>
+        </div>
+
         <div className="trim-io" role="group" aria-label="SRIM input files">
           <input
             ref={fileRef}
@@ -475,7 +607,9 @@ export default function SimulationPage() {
 
         <fieldset disabled={running || paused}>
           <legend>Ion beam</legend>
-          <label htmlFor={ids.ion}>Element</label>
+          <LabelRow topic="ion">
+            <label htmlFor={ids.ion}>Element</label>
+          </LabelRow>
           <ElementSelect
             id={ids.ion}
             label="Ion element"
@@ -487,10 +621,14 @@ export default function SimulationPage() {
               setIonMass('');
             }}
           />
-          <label htmlFor={ids.mass}>Mass (u)</label>
+          <LabelRow topic="mass">
+            <label htmlFor={ids.mass}>Mass (u)</label>
+          </LabelRow>
           <input id={ids.mass} type="number" step="any" min="0" inputMode="decimal" value={ionMass} placeholder={ion ? formatNumber(ion.ionMass) : ''} onChange={(e) => setIonMass(e.target.value)} aria-describedby={`${ids.mass}-h`} />
           <p id={`${ids.mass}-h`} className="hint">Leave blank for the most common isotope.</p>
-          <label htmlFor={ids.energy}>Energy</label>
+          <LabelRow topic="energy">
+            <label htmlFor={ids.energy}>Energy</label>
+          </LabelRow>
           <div className="input-with-unit">
             <input id={ids.energy} type="number" step="any" min="0" inputMode="decimal" value={energy} onChange={(e) => setEnergy(e.target.value)} />
             <select aria-label="Energy unit" value={energyUnit} onChange={(e) => setEnergyUnit(e.target.value as EnergyUnitId)}>
@@ -499,14 +637,18 @@ export default function SimulationPage() {
               ))}
             </select>
           </div>
-          <label htmlFor={ids.angle}>Angle of incidence (degrees)</label>
+          <LabelRow topic="angle">
+            <label htmlFor={ids.angle}>Angle of incidence (degrees)</label>
+          </LabelRow>
           <input id={ids.angle} type="number" step="any" min="0" max="89.9" inputMode="decimal" value={angle} onChange={(e) => setAngle(e.target.value)} aria-describedby={`${ids.angle}-h`} />
           <p id={`${ids.angle}-h`} className="hint">0° is straight into the surface.</p>
         </fieldset>
 
         <fieldset disabled={running || paused}>
           <legend>Target layers</legend>
-          <p className="hint">From the surface down. Use an element or a formula such as SiO2 (compounds need a density).</p>
+          <LabelRow topic="layers">
+            <p className="hint">From the surface down. Use an element or a formula such as SiO2 (compounds need a density).</p>
+          </LabelRow>
           <ol className="layer-list">
             {layers.map((l, i) => (
               <LayerRow
@@ -544,6 +686,9 @@ export default function SimulationPage() {
 
         <fieldset disabled={running || paused}>
           <legend>Damage calculation</legend>
+          <LabelRow topic="mode">
+            <span className="hint">Not sure? Quick for dpa; full cascade for sputtering.</span>
+          </LabelRow>
           <label className="radio">
             <input type="radio" name="mode" checked={mode === 'quick'} onChange={() => setMode('quick')} />
             <span>
@@ -558,11 +703,15 @@ export default function SimulationPage() {
               <span className="hint">Also follows every knocked-on atom. Needed for sputtering and detailed cascades; slower.</span>
             </span>
           </label>
-          <label htmlFor={ids.ions}>Number of ions</label>
+          <LabelRow topic="ions">
+            <label htmlFor={ids.ions}>Number of ions</label>
+          </LabelRow>
           <input id={ids.ions} type="number" step="1" min="1" max="1000000" inputMode="numeric" value={ions} onChange={(e) => setIons(e.target.value)} />
           <details className="advanced">
             <summary>Advanced</summary>
-            <label htmlFor={ids.seed}>Random seed</label>
+            <LabelRow topic="seed">
+              <label htmlFor={ids.seed}>Random seed</label>
+            </LabelRow>
             <input id={ids.seed} type="number" step="1" min="0" inputMode="numeric" value={seed} onChange={(e) => setSeed(e.target.value)} aria-describedby={`${ids.seed}-h`} />
             <p id={`${ids.seed}-h`} className="hint">The same seed and settings always give exactly the same result.</p>
           </details>
@@ -617,9 +766,10 @@ export default function SimulationPage() {
 
         {view && result && (
           <>
+            <p className="plain-summary">{plainSummary(result.config, view.summary, view.tally, elements.find((e) => e.z === result.config.ionZ)?.name ?? 'ion')}</p>
             <dl className="tiles">
               <div className="tile">
-                <dt>Mean depth</dt>
+                <dt><LabelRow topic="depthResults">Mean depth</LabelRow></dt>
                 <dd>{formatLength(view.summary.meanDepthNm)}</dd>
                 <dd className="tile-sub">± {formatLength(view.summary.straggleNm)} straggling</dd>
               </div>
@@ -636,24 +786,26 @@ export default function SimulationPage() {
                 </dd>
               </div>
               <div className="tile">
-                <dt>Vacancies per ion</dt>
+                <dt><LabelRow topic="vacancies">Vacancies per ion</LabelRow></dt>
                 <dd>{formatNumber(view.summary.vacanciesPerIon)}</dd>
                 <dd className="tile-sub">{result.config.mode === 'full' ? 'full cascade' : 'NRT estimate'}</dd>
               </div>
               <div className="tile">
-                <dt>Sputtered atoms per ion</dt>
+                <dt><LabelRow topic="sputtering">Sputtered atoms per ion</LabelRow></dt>
                 <dd>{result.config.mode === 'full' ? formatNumber(view.summary.sputterYield) : '–'}</dd>
                 <dd className="tile-sub">{result.config.mode === 'full' ? view.tally.species.map((s, i) => `${s} ${formatNumber(view.summary.sputterYieldBySpecies[i])}`).join(' · ') : 'needs full cascade'}</dd>
               </div>
               <div className="tile">
-                <dt>Energy to electrons</dt>
+                <dt><LabelRow topic="energyPartition">Energy to electrons</LabelRow></dt>
                 <dd>{percent(view.summary.energy.ionizationIon + view.summary.energy.ionizationRecoil)}</dd>
                 <dd className="tile-sub">{percent(view.summary.energy.phononIon + view.summary.energy.phononRecoil)} to atomic motion</dd>
               </div>
             </dl>
 
             <section className="card dpa-panel" aria-labelledby={ids.dpaHeading}>
-              <h3 id={ids.dpaHeading}>Displacement damage (dpa)</h3>
+              <LabelRow topic="dpa">
+                <h3 id={ids.dpaHeading}>Displacement damage (dpa)</h3>
+              </LabelRow>
               <div className="dpa-fluence">
                 <label htmlFor={ids.fluence}>Fluence (ions/cm²)</label>
                 <input
@@ -720,7 +872,9 @@ export default function SimulationPage() {
 
             <figure className="chart">
               <figcaption>
-                <span className="chart-title">Ion paths (first {view.tally.trajectories.length})</span>
+                <LabelRow topic="paths">
+                  <span className="chart-title">Ion paths (first {view.tally.trajectories.length})</span>
+                </LabelRow>
                 {result.config.mode === 'full' && (
                   <label className="inline-check" htmlFor={ids.recoils}>
                     <input id={ids.recoils} type="checkbox" checked={showRecoils} onChange={(e) => setShowRecoils(e.target.checked)} />
@@ -816,7 +970,9 @@ export default function SimulationPage() {
 
             {leaving && (
               <section className="card leaving-panel" aria-labelledby={ids.leavingHeading}>
-                <h3 id={ids.leavingHeading}>Ions leaving the target</h3>
+                <LabelRow topic="leaving">
+                  <h3 id={ids.leavingHeading}>Ions leaving the target</h3>
+                </LabelRow>
                 <dl className="tiles">
                   {leaving.stats.map((s) => (
                     <div className="tile" key={s.label}>

@@ -12,6 +12,12 @@
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
       "runtimeArgs": ["web/node_modules/vite/bin/vite.js", "web", "--port", "5174"],
       "port": 5174
+    },
+    {
+      "name": "web-prod",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["web/node_modules/vite/bin/vite.js", "preview", "web", "--port", "4173", "--strictPort"],
+      "port": 4173
     }
   ]
 }

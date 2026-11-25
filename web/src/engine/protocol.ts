@@ -73,6 +73,9 @@ export interface Tally {
   binWidthNm: number;
   species: string[];
   energyIn: number;
+  /** Total energy carried out by backscattered / transmitted ions (eV). */
+  backscatterEnergy: number;
+  transmitEnergy: number;
   stopped: number;
   backscattered: number;
   transmitted: number;

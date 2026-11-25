@@ -18,6 +18,7 @@ import {
   type TargetContext,
 } from '../units';
 import { ElementInsertButton, ElementSelect } from './ElementPicker';
+import { LabelRow } from './Help';
 import LineChart from './LineChart';
 import SettingsPanel from './SettingsPanel';
 
@@ -175,6 +176,26 @@ export default function StoppingCalculator() {
       ? `${resultIon.name} ions (${formatNumber(data.ionMass)} u) in ${result!.inputs.formula.trim()}, ${formatNumber(data.density)} g/cm³ (${formatNumber(data.atomsPerCm3)} atoms/cm³)`
       : '';
 
+  // One or two sentences in plain words: how deep at the top energy, and where stopping peaks.
+  const plain = useMemo(() => {
+    if (!data || !resultIon || !ctx || data.energies.length === 0) return '';
+    const last = data.energies.length - 1;
+    const eTop = data.energies[last];
+    const total = data.electronic.map((e, i) => e + data.nuclear[i]);
+    const peak = total.reduce((best, v, i) => (v > total[best] ? i : best), 0);
+    const elecShare = data.electronic[last] / total[last];
+    const name = resultIon.name.toLowerCase();
+    const where = result!.inputs.formula.trim();
+    const share = (x: number) => (x > 0.99 ? 'over 99%' : `${Math.round(x * 100)}%`);
+    const dominant =
+      elecShare >= 0.5
+        ? `mostly by pushing electrons around (${share(elecShare)} of its energy loss)`
+        : `mostly by colliding with whole atoms (${share(1 - elecShare)} of its energy loss)`;
+    let text = `At ${formatEnergy(eTop)}, each ${name} ion slows down in ${where} ${dominant}. It ends up about ${formatRange(data.projectedRange[last], AUTO_RANGE, ctx)} deep, after travelling ${formatRange(data.pathLength[last], AUTO_RANGE, ctx)} along its path.`;
+    if (peak > 0 && peak < last) text += ` It loses energy fastest at about ${formatEnergy(data.energies[peak])}.`;
+    return text;
+  }, [data, resultIon, ctx, result]);
+
   function downloadCsv() {
     if (!data || !ctx || !resultIon || !chartData) return;
     const ru = chartData.rangeUnit;
@@ -218,7 +239,9 @@ export default function StoppingCalculator() {
       >
         <fieldset>
           <legend>Ion</legend>
-          <label htmlFor={ids.ion}>Element</label>
+          <LabelRow topic="ion">
+            <label htmlFor={ids.ion}>Element</label>
+          </LabelRow>
           <ElementSelect
             id={ids.ion}
             label="Ion element"
@@ -226,7 +249,9 @@ export default function StoppingCalculator() {
             value={inputs.ionZ}
             onChange={(z) => setInputs((p) => ({ ...p, ionZ: z, ionMass: '' }))}
           />
-          <label htmlFor={ids.mass}>Mass (u)</label>
+          <LabelRow topic="mass">
+            <label htmlFor={ids.mass}>Mass (u)</label>
+          </LabelRow>
           <input
             id={ids.mass}
             type="number"
@@ -261,7 +286,9 @@ export default function StoppingCalculator() {
               </option>
             ))}
           </select>
-          <label htmlFor={ids.formula}>Element or chemical formula</label>
+          <LabelRow topic="target">
+            <label htmlFor={ids.formula}>Element or chemical formula</label>
+          </LabelRow>
           <div className="input-with-unit">
             <input
               ref={formulaRef}
@@ -290,7 +317,9 @@ export default function StoppingCalculator() {
                 ? `Atom fractions: ${composition.parts.map((p) => `${p.symbol} ${formatNumber(p.fraction * 100)}%`).join(', ')}`
                 : composition.error}
           </p>
-          <label htmlFor={ids.density}>Density (g/cm³)</label>
+          <LabelRow topic="density">
+            <label htmlFor={ids.density}>Density (g/cm³)</label>
+          </LabelRow>
           <input
             id={ids.density}
             type="number"
@@ -311,19 +340,26 @@ export default function StoppingCalculator() {
 
         <fieldset>
           <legend>Energy range</legend>
+          <LabelRow topic="energyRange">
+            <span className="hint">Tabulated on a logarithmic scale.</span>
+          </LabelRow>
           <EnergyField id={ids.eMin} label="From" value={inputs.eMin} unit={inputs.eMinUnit} onValue={(v) => set('eMin', v)} onUnit={(u) => set('eMinUnit', u)} />
           <EnergyField id={ids.eMax} label="To" value={inputs.eMax} unit={inputs.eMaxUnit} onValue={(v) => set('eMax', v)} onUnit={(u) => set('eMaxUnit', u)} />
         </fieldset>
 
         <fieldset>
           <legend>Display units</legend>
-          <label htmlFor={ids.su}>Stopping power</label>
+          <LabelRow topic="stoppingPower">
+            <label htmlFor={ids.su}>Stopping power</label>
+          </LabelRow>
           <select id={ids.su} value={stoppingUnit} onChange={(e) => setStoppingUnit(e.target.value)}>
             {STOPPING_UNITS.map((u) => (
               <option key={u.id} value={u.id}>{u.label}</option>
             ))}
           </select>
-          <label htmlFor={ids.ru}>Range</label>
+          <LabelRow topic="range">
+            <label htmlFor={ids.ru}>Range</label>
+          </LabelRow>
           <select id={ids.ru} value={rangeUnit} onChange={(e) => setRangeUnit(e.target.value)}>
             <option value={AUTO_RANGE}>Automatic (nm, µm, mm)</option>
             {RANGE_UNITS.map((u) => (
@@ -348,6 +384,10 @@ export default function StoppingCalculator() {
             <span aria-hidden="true">⚠ </span>
             {error}
           </p>
+        )}
+
+        {plain && !error && (
+          <p className="plain-summary">{plain}</p>
         )}
 
         {data && data.notes.length > 0 && (
@@ -392,7 +432,7 @@ export default function StoppingCalculator() {
               <table className={busy ? 'stale' : undefined}>
                 <caption id="table-caption">
                   Stopping and range table. Path length is the distance travelled along the ion's path; projected range is the mean depth along the
-                  entry direction. Range straggling will come with the Monte Carlo simulation (Phase 3).
+                  entry direction. For the spread of depths (straggling), damage and sputtering, use Ion simulation.
                 </caption>
                 <thead>
                   <tr>
