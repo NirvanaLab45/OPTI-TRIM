@@ -2,7 +2,11 @@
 
 An open, accessible simulator for the stopping and range of ions in matter. It runs in any modern web browser, with a physics engine written in Rust and compiled to WebAssembly.
 
-> Status: Phase 2 done. The **Stopping & Range calculator** works: pick any ion and any element or compound to get stopping powers, path length and projected range as charts and a table, with CSV export. Validated against NIST ([validation/REPORT.md](validation/REPORT.md)). See [PLAN.md](PLAN.md) for the roadmap.
+> Status: Phase 3 done. Two tools work in the browser:
+> - **Stopping & Range:** stopping powers, path length and projected range for any ion in any element or compound, with CSV export. Validated against NIST ([validation/REPORT.md](validation/REPORT.md)).
+> - **Ion simulation:** TRIM-style Monte Carlo of ions in layered targets, run on all CPU cores: ranges, damage (quick NRT or full cascade), sputtering, backscatter, energy deposition and live trajectories ([validation/TRANSPORT_REPORT.md](validation/TRANSPORT_REPORT.md)).
+>
+> See [PLAN.md](PLAN.md) for the roadmap.
 
 ## Project layout
 
@@ -34,6 +38,8 @@ Then open http://localhost:5173. `npm run dev` compiles the engine to WebAssembl
 | `cargo test` | repo root | Runs the engine's unit tests and the NIST accuracy guard |
 | `cargo run --release --example validate` | repo root | Regenerates `validation/REPORT.md` |
 | `cargo run --release --example fit_electronic` | repo root | Re-fits stopping parameters to NIST (several minutes) |
+| `cargo run --release --example validate_transport` | repo root | Regenerates `validation/TRANSPORT_REPORT.md` (about a minute) |
+| `cargo run --release --example simulate -- config.json 1000` | repo root | Runs a simulation from the command line (same JSON settings as the web app) |
 | `npm run build` | `web/` | Production build into `web/dist/` |
 | `npm run build:engine` | `web/` | Rebuilds only the WebAssembly engine |
 | `npm run typecheck` | `web/` | Type-checks the interface code |

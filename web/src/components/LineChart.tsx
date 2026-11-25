@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { formatNumber, superscript } from '../units';
+import { linearTicks, niceMax } from './ticks';
 
 export interface ChartSeries {
   key: string;
@@ -22,7 +23,14 @@ interface Props {
   series: ChartSeries[];
   /** Dim the chart while new data is being computed. */
   stale?: boolean;
+  /** Axis scales; log by default. Linear y starts at zero. */
+  xScale?: 'log' | 'linear';
+  yScale?: 'log' | 'linear';
+  /** Adds a collapsible data table under the chart (for charts without a table elsewhere). */
+  dataTable?: boolean;
 }
+
+type Scale = 'log' | 'linear';
 
 const HEIGHT = 300;
 const MARGIN = { top: 12, bottom: 44, left: 64 };
@@ -53,7 +61,7 @@ function decadeLabel(v: number): string {
   return formatNumber(v);
 }
 
-export default function LogChart({ title, description, x, xLabel, formatX, yLabel, series, stale }: Props) {
+export default function LineChart({ title, description, x, xLabel, formatX, yLabel, series, stale, xScale = 'log', yScale = 'log', dataTable = false }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   const [active, setActive] = useState<number | null>(null);
@@ -77,23 +85,32 @@ export default function LogChart({ title, description, x, xLabel, formatX, yLabe
   const plotH = HEIGHT - MARGIN.top - MARGIN.bottom;
 
   const geom = useMemo(() => {
-    const xs = x.filter((v) => v > 0);
-    const ys = series.flatMap((s) => s.values).filter((v) => v > 0 && Number.isFinite(v));
+    const xs = x.filter((v) => (xScale === 'log' ? v > 0 : Number.isFinite(v)));
+    const ys = series.flatMap((s) => s.values).filter((v) => Number.isFinite(v) && (yScale === 'log' ? v > 0 : v >= 0));
     if (xs.length < 2 || ys.length === 0) return null;
     const x0 = Math.min(...xs);
     const x1 = Math.max(...xs);
-    let y0 = 10 ** Math.floor(Math.log10(Math.min(...ys)));
-    const y1 = 10 ** Math.ceil(Math.log10(Math.max(...ys)));
-    if (y1 / y0 < 10) y0 = y1 / 10;
-    // Keep the chart readable when one series is many decades below the others.
-    y0 = Math.max(y0, y1 / 1e8);
-    const sx = (v: number) => MARGIN.left + ((Math.log10(v) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0))) * plotW;
-    const sy = (v: number) => MARGIN.top + plotH - ((Math.log10(v) - Math.log10(y0)) / (Math.log10(y1) - Math.log10(y0))) * plotH;
+    let y0: number;
+    let y1: number;
+    if (yScale === 'log') {
+      y0 = 10 ** Math.floor(Math.log10(Math.min(...ys)));
+      y1 = 10 ** Math.ceil(Math.log10(Math.max(...ys)));
+      if (y1 / y0 < 10) y0 = y1 / 10;
+      // Keep the chart readable when one series is many decades below the others.
+      y0 = Math.max(y0, y1 / 1e8);
+    } else {
+      y0 = 0;
+      y1 = niceMax(Math.max(...ys));
+    }
+    const t = (v: number, s: Scale) => (s === 'log' ? Math.log10(v) : v);
+    const sx = (v: number) => MARGIN.left + ((t(v, xScale) - t(x0, xScale)) / (t(x1, xScale) - t(x0, xScale))) * plotW;
+    const sy = (v: number) => MARGIN.top + plotH - ((t(v, yScale) - t(y0, yScale)) / (t(y1, yScale) - t(y0, yScale))) * plotH;
+    const visible = (v: number) => Number.isFinite(v) && (yScale === 'log' ? v >= y0 : true);
     const paths = series.map((s) => {
       let d = '';
       let pen = false;
       s.values.forEach((v, i) => {
-        if (v >= y0 && Number.isFinite(v)) {
+        if (visible(v)) {
           d += `${pen ? 'L' : 'M'}${sx(x[i]).toFixed(1)},${sy(v).toFixed(1)}`;
           pen = true;
         } else {
@@ -105,17 +122,20 @@ export default function LogChart({ title, description, x, xLabel, formatX, yLabe
     // Direct labels at each line's right end, nudged apart vertically.
     const labels = series
       .map((s, i) => {
-        const last = [...s.values.keys()].reverse().find((j) => s.values[j] >= y0);
+        // Log: the line's right end. Linear profiles: the last nonzero point.
+        const last = [...s.values.keys()].reverse().find((j) => visible(s.values[j]) && (yScale === 'log' || s.values[j] > 0));
         return last === undefined ? null : { i, y: sy(s.values[last]), x: sx(x[last]) };
       })
       .filter((l): l is { i: number; y: number; x: number } => l !== null)
       .sort((a, b) => a.y - b.y);
     for (let k = 1; k < labels.length; k++) labels[k].y = Math.max(labels[k].y, labels[k - 1].y + 15);
-    return { x0, x1, y0, y1, sx, sy, paths, labels, xt: logTicks(x0, x1), yt: logTicks(y0, y1) };
-  }, [x, series, plotW, plotH]);
+    const ticks = (lo: number, hi: number, s: Scale) => (s === 'log' ? logTicks(lo, hi) : { major: linearTicks(lo, hi), minor: [] });
+    return { sx, sy, paths, labels, visible, xt: ticks(x0, x1, xScale), yt: ticks(y0, y1, yScale) };
+  }, [x, series, plotW, plotH, xScale, yScale]);
 
   if (!geom) return null;
-  const { sx, sy, paths, labels, xt, yt, y0 } = geom;
+  const { sx, sy, paths, labels, xt, yt, visible } = geom;
+  const yTickLabel = (v: number) => (yScale === 'log' ? decadeLabel(v) : formatNumber(v));
 
   function nearestIndex(px: number): number {
     let best = 0;
@@ -191,7 +211,8 @@ export default function LogChart({ title, description, x, xLabel, formatX, yLabe
         }}
       >
         <p id={descId} className="visually-hidden">
-          {description} Use the left and right arrow keys to read values; hold Shift to move faster. The same values are in the table below.
+          {description} Use the left and right arrow keys to read values; hold Shift to move faster.
+          {dataTable ? ' The values are also in the data table after the chart.' : ' The same values are in the table below.'}
         </p>
         <svg width={width} height={HEIGHT} aria-hidden="true">
           {/* Grid */}
@@ -208,7 +229,7 @@ export default function LogChart({ title, description, x, xLabel, formatX, yLabe
           {/* Tick labels */}
           {yt.major.map((v) => (
             <text key={`yl${v}`} className="tick" x={MARGIN.left - 8} y={sy(v)} dy="0.32em" textAnchor="end">
-              {decadeLabel(v)}
+              {yTickLabel(v)}
             </text>
           ))}
           {xt.major.map((v) => (
@@ -240,7 +261,7 @@ export default function LogChart({ title, description, x, xLabel, formatX, yLabe
             <g>
               <line className="crosshair" x1={activeX} x2={activeX} y1={MARGIN.top} y2={MARGIN.top + plotH} />
               {series.map((s) =>
-                s.values[active] >= y0 ? (
+                visible(s.values[active]) ? (
                   <circle key={s.key} className="crosshair-dot" cx={activeX} cy={sy(s.values[active])} r={4} style={{ fill: `var(${s.colorVar})` }} />
                 ) : null,
               )}
@@ -281,6 +302,33 @@ export default function LogChart({ title, description, x, xLabel, formatX, yLabe
           {keyboard ? readout : ''}
         </p>
       </div>
+      {dataTable && (
+        <details className="chart-data">
+          <summary>Data table</summary>
+          <div className="table-wrap chart-data-table" role="region" aria-label={`${title} data`} tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{xLabel}</th>
+                  {series.map((s) => (
+                    <th key={s.key} scope="col">{s.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {x.map((xv, i) => (
+                  <tr key={i}>
+                    <th scope="row">{formatX(xv)}</th>
+                    {series.map((s) => (
+                      <td key={s.key}>{formatNumber(s.values[i])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </figure>
   );
 }

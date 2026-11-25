@@ -17,7 +17,7 @@ import {
   type EnergyUnitId,
   type TargetContext,
 } from '../units';
-import LogChart from './LogChart';
+import LineChart from './LineChart';
 
 /** A few common compounds until the materials library arrives (Phase 4). Densities in g/cm³. */
 const PRESETS: { name: string; formula: string; density: string }[] = [
@@ -345,7 +345,7 @@ export default function StoppingCalculator() {
         {data && chartData && ctx && (
           <>
             <div className="charts">
-              <LogChart
+              <LineChart
                 title={`Stopping power (${su.label})`}
                 description={`Log–log chart of electronic, nuclear and total stopping power from ${formatEnergy(data.energies[0])} to ${formatEnergy(data.energies[data.energies.length - 1])}.`}
                 x={data.energies}
@@ -355,7 +355,7 @@ export default function StoppingCalculator() {
                 series={chartData.stopping}
                 stale={busy}
               />
-              <LogChart
+              <LineChart
                 title={`Range (${chartData.rangeUnit.label})`}
                 description="Log–log chart of path length and projected range against ion energy."
                 x={data.energies}

@@ -15,6 +15,10 @@ export interface ElementInfo {
   density: number;
   /** Default ion mass: most abundant isotope (u). */
   ionMass: number;
+  /** Default displacement energy (eV). */
+  displacement: number;
+  /** Default surface binding energy (eV). */
+  surfaceBinding: number;
 }
 
 /** Stopping in eV/(1e15 atoms/cm²); lengths in cm; energies in keV. */
@@ -29,6 +33,78 @@ export interface StoppingTableData {
   pathLength: number[];
   projectedRange: number[];
   notes: string[];
+}
+
+/** Monte Carlo settings; mirrors engine/src/simulation.rs SimConfig. */
+export interface SimConfig {
+  ionZ: number;
+  ionMass?: number;
+  energyKeV: number;
+  angleDeg: number;
+  layers: { name: string; thicknessNm: number; formula: string; density?: number }[];
+  mode: 'quick' | 'full';
+  seed: number;
+  depthBins: number;
+  trajectories: number;
+}
+
+type Point = [number, number, number];
+
+/** Mirrors engine/src/tally.rs Tally (all per-bin arrays have depthBins entries). */
+export interface Tally {
+  ions: number;
+  depthBins: number;
+  binWidthNm: number;
+  species: string[];
+  energyIn: number;
+  stopped: number;
+  backscattered: number;
+  transmitted: number;
+  rangeHist: number[];
+  backscatterSamples: [number, number][];
+  transmitSamples: [number, number][];
+  vacancies: number[][];
+  replacements: number[];
+  interstitials: number[];
+  ionizationIon: number[];
+  ionizationRecoil: number[];
+  phononIon: number[];
+  phononRecoil: number[];
+  sputtered: number[];
+  trajectories: { ionIndex: number; ion: Point[]; recoils: Point[][] }[];
+}
+
+export interface Summary {
+  ions: number;
+  meanDepthNm: number;
+  straggleNm: number;
+  lateralStraggleNm: number;
+  meanRadialNm: number;
+  stoppedFraction: number;
+  backscatterFraction: number;
+  transmitFraction: number;
+  sputterYield: number;
+  sputterYieldBySpecies: number[];
+  vacanciesPerIon: number;
+  vacanciesPerIonBySpecies: number[];
+  replacementsPerIon: number;
+  interstitialsPerIon: number;
+  energy: {
+    ionizationIon: number;
+    ionizationRecoil: number;
+    phononIon: number;
+    phononRecoil: number;
+    backscattered: number;
+    transmitted: number;
+    sputtered: number;
+  };
+  energyBalanceError: number;
+  collisionsPerIon: number;
+}
+
+export interface MergedResult {
+  tally: Tally;
+  summary: Summary;
 }
 
 export interface EngineMethods {
@@ -50,6 +126,8 @@ export interface EngineMethods {
     args: [ionZ: number, ionMass: number, formula: string, density: number, eMinKeV: number, eMaxKeV: number];
     result: StoppingTableData;
   };
+  /** Merges per-worker tally JSON strings. */
+  mergeTallies: { args: [tallies: string[]]; result: MergedResult };
 }
 
 export type Method = keyof EngineMethods;

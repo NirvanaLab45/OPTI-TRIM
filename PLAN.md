@@ -66,7 +66,13 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 - Validation (validation/TRANSPORT_REPORT.md): light-ion ranges within 0.1–2% of NIST (7.6% for 10 keV H in Si); exact energy conservation; Ar→Cu sputtering 2.1 atoms/ion
 - **Open:** electronic straggling (depth straggling of fast light ions too small); Si and Au sputter yields look low, so compare with SRIM-2013 runs; variable flight path for speed at high energy
 
-### Phase 3 — Ion transport engine (features 4, 5)
+### Phase 3b — Simulation interface ✅ (2026-11-24)
+- "Ion simulation" tab: ion, energy, angle, multi-layer target, quick/full-cascade mode, ion count, seed; suggested thickness from the range estimate
+- Runs on a pool of Web Workers (cores − 1, up to 8) with adaptive batches; Run, Pause, Resume, Stop (keeps partial results); progress, ions/s, time left
+- Live results every second: headline tiles, side-view trajectories (with knocked-on atoms), depth profiles of stopped ions, vacancies per element and energy deposition, each with a data table; CSV and JSON downloads
+- Checked in the browser: 8 cores at ~2,200 ions/s (Ar 5 keV → Cu, full cascade); pause/resume/stop; phone width; dark mode
+
+### Phase 3 — Ion transport engine (features 4, 5) (original plan)
 - Binary collision approximation: free-flight path, impact parameter, scattering angle (ZBL "magic formula" or quadrature), electronic losses between collisions
 - Multi-layer planar targets; backscatter, transmission, sputtering (planar surface barrier)
 - Quick (Kinchin-Pease) and full-cascade recoil modes

@@ -6,11 +6,12 @@ import init, {
   add,
   elementTable,
   engineVersion,
+  mergeTallies,
   parseFormula,
   stoppingPower,
   stoppingTable,
 } from '../engine-pkg/engine';
-import type { ElementInfo, EngineMethods, EngineRequest, EngineResponse, Method } from './protocol';
+import type { ElementInfo, EngineMethods, EngineRequest, EngineResponse, MergedResult, Method } from './protocol';
 
 type Handlers = {
   [M in Method]: (...args: EngineMethods[M]['args']) => EngineMethods[M]['result'];
@@ -25,6 +26,7 @@ const handlers: Handlers = {
     const [electronic, nuclear] = stoppingPower(z1, m1, formula, density, e);
     return [electronic, nuclear];
   },
+  mergeTallies: (tallies) => JSON.parse(mergeTallies(tallies)) as MergedResult,
   stoppingTable: (z1, m1, formula, density, eMin, eMax) => {
     const t = stoppingTable(z1, m1, formula, density, eMin, eMax);
     try {

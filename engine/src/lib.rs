@@ -2,7 +2,7 @@
 //!
 //! Units used throughout: energy in keV (lab frame) unless named otherwise,
 //! energy per mass `t` in keV/u, masses in u, stopping cross-sections in
-//! eV/(1e15 atoms/cmÂ²) (see [`units`] for conversions).
+//! eV/(1e15 atoms/cm²) (see [`units`] for conversions).
 
 pub mod constants;
 pub mod damage;
@@ -19,6 +19,7 @@ pub mod tally;
 pub mod target;
 pub mod units;
 
+use std::cell::RefCell;
 use wasm_bindgen::prelude::*;
 
 /// Engine version, taken from Cargo.toml.
@@ -38,8 +39,8 @@ pub fn add(a: f64, b: f64) -> f64 {
 }
 
 /// Stopping of ion `z1` (mass `m1` u; 0 = default mass) at `energy_kev` in the
-/// material `formula` (density g/cmÂ³; 0 = element default).
-/// Returns [electronic, nuclear] in eV/(1e15 atoms/cmÂ²).
+/// material `formula` (density g/cm³; 0 = element default).
+/// Returns [electronic, nuclear] in eV/(1e15 atoms/cm²).
 #[wasm_bindgen(js_name = stoppingPower)]
 pub fn stopping_power_js(
     z1: u32,
@@ -51,7 +52,7 @@ pub fn stopping_power_js(
     let m1 = if m1 > 0.0 {
         m1
     } else {
-        stopping::default_ion_mass(z1).ok_or_else(|| JsError::new("Ion Z must be 1â€“92."))?
+        stopping::default_ion_mass(z1).ok_or_else(|| JsError::new("Choose an ion from H (1) to U (92)."))?
     };
     let density = (density > 0.0).then_some(density);
     let material = target::Material::from_formula(formula, density).map_err(|e| JsError::new(&e.0))?;
@@ -60,27 +61,30 @@ pub fn stopping_power_js(
 }
 
 /// Element data for the UI, as a JSON array of
-/// {z, symbol, name, mass, density, ionMass}.
+/// {z, symbol, name, mass, density, ionMass, displacement, surfaceBinding}.
 #[wasm_bindgen(js_name = elementTable)]
 pub fn element_table_js() -> String {
     let items: Vec<String> = elements::all()
         .iter()
         .map(|e| {
+            let b = damage::default_binding(e.z).unwrap();
             format!(
-                r#"{{"z":{},"symbol":"{}","name":"{}","mass":{},"density":{},"ionMass":{}}}"#,
+                r#"{{"z":{},"symbol":"{}","name":"{}","mass":{},"density":{},"ionMass":{},"displacement":{},"surfaceBinding":{}}}"#,
                 e.z,
                 e.symbol,
                 e.name,
                 e.mass_amu,
                 e.density_g_cm3,
-                isotopes::default_ion_mass(e.z).unwrap()
+                isotopes::default_ion_mass(e.z).unwrap(),
+                b.displacement,
+                b.surface
             )
         })
         .collect();
     format!("[{}]", items.join(","))
 }
 
-/// A stopping/range table for the UI. Stopping in eV/(1e15 atoms/cmÂ²), lengths in cm.
+/// A stopping/range table for the UI. Stopping in eV/(1e15 atoms/cm²), lengths in cm.
 #[wasm_bindgen]
 pub struct JsStoppingTable(table::StoppingTable);
 
@@ -151,10 +155,13 @@ pub fn stopping_table_js(
         .map_err(|e| JsError::new(&e.0))
 }
 
-/// A Monte Carlo simulation, created once per worker from a JSON config
-/// (see `simulation::SimConfig`).
+/// A Monte Carlo simulation, created once per worker from a JSON config (see
+/// `simulation::SimConfig`). It keeps a running tally of every ion it has run.
 #[wasm_bindgen]
-pub struct JsSimulation(simulation::Simulation);
+pub struct JsSimulation {
+    sim: simulation::Simulation,
+    tally: RefCell<tally::Tally>,
+}
 
 #[wasm_bindgen]
 impl JsSimulation {
@@ -162,13 +169,22 @@ impl JsSimulation {
     pub fn new(config_json: &str) -> Result<JsSimulation, JsError> {
         let cfg: simulation::SimConfig =
             serde_json::from_str(config_json).map_err(|e| JsError::new(&format!("Invalid simulation settings: {e}")))?;
-        simulation::Simulation::new(cfg).map(JsSimulation).map_err(|e| JsError::new(&e.0))
+        let sim = simulation::Simulation::new(cfg).map_err(|e| JsError::new(&e.0))?;
+        let tally = RefCell::new(sim.empty_tally());
+        Ok(JsSimulation { sim, tally })
     }
 
-    /// Runs ions `start .. start + count`; returns the batch tally as JSON.
+    /// Runs ions `start .. start + count` and adds them to the running tally.
     #[wasm_bindgen(js_name = runIons)]
-    pub fn run_ions(&self, start: f64, count: u32) -> String {
-        serde_json::to_string(&self.0.run(start as u64, count as u64)).unwrap()
+    pub fn run_ions(&self, start: f64, count: u32) {
+        let batch = self.sim.run(start as u64, count as u64);
+        self.tally.borrow_mut().merge(&batch);
+    }
+
+    /// The running tally as JSON.
+    #[wasm_bindgen(js_name = tallyJson)]
+    pub fn tally_json(&self) -> String {
+        serde_json::to_string(&*self.tally.borrow()).unwrap()
     }
 }
 
@@ -212,4 +228,3 @@ mod tests {
         assert_eq!(add(-1.5, 0.5), -1.0);
     }
 }
-
