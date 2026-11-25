@@ -9,6 +9,7 @@ import init, {
   mergeTallies,
   parseTrimIn,
   writeTrimIn,
+  srimOutputs,
   parseFormula,
   stoppingPower,
   stoppingTable,
@@ -31,6 +32,7 @@ const handlers: Handlers = {
   mergeTallies: (tallies) => JSON.parse(mergeTallies(tallies)) as MergedResult,
   parseTrimIn: (text) => JSON.parse(parseTrimIn(text)) as TrimInput,
   writeTrimIn: (config, ions) => writeTrimIn(JSON.stringify(config), ions),
+  srimOutputs: (config, tally) => JSON.parse(srimOutputs(JSON.stringify(config), JSON.stringify(tally))) as [string, string][],
   stoppingTable: (z1, m1, formula, density, eMin, eMax) => {
     const t = stoppingTable(z1, m1, formula, density, eMin, eMax);
     try {

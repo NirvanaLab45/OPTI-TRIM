@@ -161,6 +161,8 @@ export interface EngineMethods {
   parseTrimIn: { args: [text: string]; result: TrimInput };
   /** Writes settings as a SRIM TRIM.IN. */
   writeTrimIn: { args: [config: SimConfig, ions: number]; result: string };
+  /** SRIM-style output files for a merged tally, as [file name, text] pairs. */
+  srimOutputs: { args: [config: SimConfig, tally: Tally]; result: [string, string][] };
 }
 
 export type Method = keyof EngineMethods;

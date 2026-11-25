@@ -13,6 +13,7 @@ pub mod nuclear;
 pub mod potential;
 pub mod rng;
 pub mod simulation;
+pub mod srim_output;
 pub mod stopping;
 pub mod table;
 pub mod tally;
@@ -203,6 +204,15 @@ pub fn merge_tallies_js(tallies: Vec<String>) -> Result<String, JsError> {
         serde_json::to_string(&merged).unwrap(),
         serde_json::to_string(&summary).unwrap()
     ))
+}
+
+/// SRIM-style output files for a merged tally: JSON array of [file name, text].
+#[wasm_bindgen(js_name = srimOutputs)]
+pub fn srim_outputs_js(config_json: &str, tally_json: &str) -> Result<String, JsError> {
+    let cfg: simulation::SimConfig =
+        serde_json::from_str(config_json).map_err(|e| JsError::new(&format!("Invalid simulation settings: {e}")))?;
+    let t: tally::Tally = serde_json::from_str(tally_json).map_err(|e| JsError::new(&format!("Invalid tally: {e}")))?;
+    Ok(serde_json::to_string(&srim_output::all(&cfg, &t)).unwrap())
 }
 
 /// Parses a SRIM `TRIM.IN`; returns {"config", "ions", "warnings"} as JSON.

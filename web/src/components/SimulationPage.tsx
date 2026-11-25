@@ -7,6 +7,7 @@ import { ElementInsertButton, ElementSelect } from './ElementPicker';
 import LineChart, { type ChartSeries } from './LineChart';
 import SettingsPanel, { NARROW_QUERY } from './SettingsPanel';
 import TrajectoryView from './TrajectoryView';
+import { makeZip } from '../zip';
 
 interface LayerInput {
   id: number;
@@ -276,6 +277,21 @@ export default function SimulationPage() {
     URL.revokeObjectURL(url);
   }
 
+  async function downloadSrimFiles() {
+    if (!result) return;
+    try {
+      const files = await callEngine('srimOutputs', result.config, result.data.tally);
+      const url = URL.createObjectURL(makeZip(files));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `opti-trim_srim-format_${result.data.tally.ions}_ions.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   function downloadCsv() {
     if (!view || !result) return;
     const { tally } = view;
@@ -507,6 +523,15 @@ export default function SimulationPage() {
           <h2 id="sim-results-heading">Simulation</h2>
           <div className="download-buttons">
             <button type="button" className="button-secondary" onClick={downloadCsv} disabled={!view}>Depth profiles (CSV)</button>
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => void downloadSrimFiles()}
+              disabled={!view}
+              title="TDATA, RANGE, VACANCY, IONIZ, PHONON (and NOVAC for full cascades) in SRIM's layout"
+            >
+              SRIM-format files (ZIP)
+            </button>
             <button type="button" className="button-secondary" onClick={() => result && download(`opti-trim_simulation_${result.data.tally.ions}_ions.json`, JSON.stringify({ config: result.config, ...result.data }), 'application/json')} disabled={!view}>
               All results (JSON)
             </button>
