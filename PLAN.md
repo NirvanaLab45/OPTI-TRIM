@@ -46,7 +46,8 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 
 ### Phase 1b — Stopping-power accuracy (follow-up)
 - ✅ Heavy-ion electronic stopping calibrated to 105,000 IAEA measurements (2026-11-24): global Fermi velocity 1.54 plus per-ion corrections at five velocities. Error vs SRIM-2013 tables (not used in the fit) fell from 32% to 15% RMS; As 100 keV in Si range now −2.6% vs SRIM (was −10%); Ar→Cu sputtering 3.05 atoms/ion (measured ~2.5–3.5)
-- Open: sputtering and full-cascade damage for heavier targets remain low vs SRIM (Ar→Au 1.3 vs 4.2 atoms/ion; vacancies ~½). Recoils there move far slower than any measurement, so check cascade transport against measured sputter yields
+- ✅ Sputtering checked against NPL reference yields (15 elements × 3 energies, Ar at normal incidence; validation/SPUTTER_REPORT.md). Fix: below 0.05 keV/u (slower than any stopping measurement), heavy-ion electronic stopping falls ∝ v² instead of ∝ v, with the exponent chosen on this benchmark. Average yield went from 0.59× to 1.05× measured (scatter 68% → 36%), and the SRIM sputtering cases now agree (Cu 4.01 vs 4.02, Si 0.67 vs 0.63, Au 3.72 vs 4.20). Rejected: continuous loss for glancing collisions (yields 3× worse)
+- Open: light targets still sputter low (Be, C ×0.4–0.6; Al, Si ×0.75) and Fe–Ni–Cu ~×1.5 high; full-cascade vacancies 20–38% below SRIM's (SRIM is known to overcount there; NRT mode agrees within 1–8%)
 - Per-element low-energy data for the ~67 elements NIST doesn't cover (IAEA stopping-power database), to replace Z2 interpolation
 - Compound correction for chemical bonding / physical state (oxides, water, organics)
 - Gas vs solid phase handling; density effect above ~500 MeV/u

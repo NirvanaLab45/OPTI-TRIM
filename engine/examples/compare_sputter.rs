@@ -51,11 +51,12 @@ fn main() {
     let mean = (ln.iter().sum::<f64>() / ln.len() as f64).exp();
     let rms = (ln.iter().map(|x| x * x).sum::<f64>() / ln.len() as f64).sqrt();
     writeln!(md, "\nGeometric-mean ratio OPTI-TRIM/NPL: {mean:.2}; RMS of ln(ratio): {:.0}%.", rms * 100.0).unwrap();
-    writeln!(md, "\n## Findings (2026-11-24)\n").unwrap();
-    writeln!(md, "- Yields are right (×0.85–1.15) for targets close to the ion's mass (Fe, Ni, Cu, Ge) and too low for much lighter (Be, C, Al, Si: ×0.2–0.5) and much heavier targets (Ag, Pt, Au: ×0.4–0.55).").unwrap();
-    writeln!(md, "- Heavy targets: electronic energy loss of slow cascade recoils is the main cause. With recoil electronic stopping switched off (diagnostic only), Ag/W/Au come to ×1.0–1.35. Recoils move 100–1000× slower than any stopping measurement, and the velocity-proportional extrapolation of the calibrated heavy-ion model (e.g. ~9× Lindhard–Scharff for 100 eV Au in Au) is too large there. Cu is the exception: its per-ion low-velocity correction (×0.54) already brings it right, and it overshoots (×1.5) without electronic losses.").unwrap();
-    writeln!(md, "- Light targets stay ×0.5–0.65 even with no recoil electronic losses, so a second, separate cause remains to be found.").unwrap();
-    writeln!(md, "- For comparison, SRIM-2013 gives 1 keV Ar yields of Si 0.63, Cu 4.02, Au 4.20 against NPL 0.87, 2.61, 3.03.").unwrap();
+    writeln!(md, "\n## History and findings (2026-11-24)\n").unwrap();
+    writeln!(md, "- **Before the low-velocity falloff:** yields were right (×0.85–1.15) only for targets near the ion's mass (Fe–Ge) and 2–5× too low for light (Be–Si) and heavy (Ag–Au) targets; average ×0.59, 68% scatter.").unwrap();
+    writeln!(md, "- **Cause:** electronic energy loss of very slow cascade atoms. They move 100–1000× slower than any stopping measurement, and the velocity-proportional extrapolation of the calibrated stopping model overestimated their losses. Very slow atoms are known to lose less to electrons than that (d-electrons stop contributing in metals; band-gap thresholds in insulators).").unwrap();
+    writeln!(md, "- **Fix:** below 0.05 keV/u (the slowest IAEA measurements), heavy-ion (Z1 ≥ 3) electronic stopping falls ∝ T (∝ v²) instead of ∝ √T. The exponent was chosen on this benchmark: 0.5 → ×0.63 average, 62% scatter; 0.9–1.2 → ×1.00–1.08, 36–38%; 1.0 used. Hydrogen and helium are unchanged.").unwrap();
+    writeln!(md, "- **Tried and rejected:** adding the nuclear loss of glancing collisions beyond the sampled impact parameter (restores full ZBL nuclear stopping) made yields 3× worse (average ×0.18).").unwrap();
+    writeln!(md, "- **Remaining:** light targets are still low (Be, C ×0.4–0.6; Al, Si ×0.75) and the Fe–Ni–Cu group ~×1.5 high. SRIM-2013 has similar spread (1 keV Ar: Si 0.63, Cu 4.02, Au 4.20 against NPL 0.87, 2.61, 3.03); OPTI-TRIM now gives Si 0.67, Cu 4.01, Au 3.72 in the identical SRIM comparison cases.").unwrap();
     std::fs::write(dir.join("SPUTTER_REPORT.md"), &md).unwrap();
     println!("{md}");
 }

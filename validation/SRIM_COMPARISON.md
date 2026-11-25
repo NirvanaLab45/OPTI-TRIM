@@ -8,22 +8,22 @@ Each case is run in OPTI-TRIM with the SRIM run's settings (ion mass, angle, den
 
 | Case | Mean range: SRIM / OPTI-TRIM | Diff | Straggling: SRIM / OPTI-TRIM | Diff | Radial range: SRIM / OPTI-TRIM | Diff | Backscattered: SRIM / OPTI-TRIM | Vacancies/ion: SRIM / OPTI-TRIM | Diff | Sputtered/ion: SRIM / OPTI-TRIM |
 |---|---|---|---|---|---|---|---|---|---|---|
-| N 10 keV into Sm2Fe17 | 15.4 / 15.8 nm | +2.5% (+1.8σ) | 8.3 / 8.8 nm | +5.7% | 12.7 / 12.9 nm | +1.3% | 12.0% / 13.8% | 83 / 84 | +1.0% | – |
-| N 20 keV into Sm2Fe17 | 28.2 / 28.8 nm | +2.0% (+1.5σ) | 14.6 / 15.1 nm | +3.3% | 21.6 / 22.5 nm | +3.7% | 8.9% / 10.4% | 148 / 151 | +2.2% | – |
-| N 30 keV into Sm2Fe17 | 40.0 / 41.7 nm | +4.3% (+3.5σ) | 19.8 / 20.9 nm | +5.2% | 29.5 / 31.6 nm | +7.0% | 7.8% / 8.9% | 205 / 209 | +1.9% | – |
-| N 40 keV into Sm2Fe17 | 51.9 / 54.5 nm | +4.9% (+4.2σ) | 25.0 / 26.1 nm | +4.2% | 37.4 / 39.9 nm | +6.7% | 6.3% / 7.5% | 254 / 260 | +2.5% | – |
-| N 50 keV into Sm2Fe17 | 64.6 / 67.1 nm | +4.0% (+3.6σ) | 29.8 / 31.1 nm | +4.4% | 44.8 / 47.8 nm | +6.6% | 4.9% / 6.4% | 298 / 306 | +2.8% | – |
-| N 50 keV into Fe | 59.7 / 63.2 nm | +5.9% (+8.2σ) | 26.2 / 28.4 nm | +8.3% | 39.4 / 43.0 nm | +9.4% | 4.8% / 5.0% | 304 / 321 | +5.6% | – |
+| N 10 keV into Sm2Fe17 | 15.4 / 15.8 nm | +2.6% (+1.9σ) | 8.3 / 8.8 nm | +5.8% | 12.7 / 12.9 nm | +1.4% | 12.0% / 13.8% | 83 / 84 | +1.4% | – |
+| N 20 keV into Sm2Fe17 | 28.2 / 28.8 nm | +2.1% (+1.6σ) | 14.6 / 15.1 nm | +3.2% | 21.6 / 22.5 nm | +3.8% | 8.9% / 10.4% | 148 / 152 | +2.5% | – |
+| N 30 keV into Sm2Fe17 | 40.0 / 41.7 nm | +4.3% (+3.5σ) | 19.8 / 20.9 nm | +5.2% | 29.5 / 31.6 nm | +7.0% | 7.8% / 9.0% | 205 / 210 | +2.1% | – |
+| N 40 keV into Sm2Fe17 | 51.9 / 54.5 nm | +4.9% (+4.2σ) | 25.0 / 26.1 nm | +4.2% | 37.4 / 39.9 nm | +6.8% | 6.3% / 7.6% | 254 / 261 | +2.7% | – |
+| N 50 keV into Sm2Fe17 | 64.6 / 67.1 nm | +4.0% (+3.6σ) | 29.8 / 31.1 nm | +4.4% | 44.8 / 47.8 nm | +6.7% | 4.9% / 6.4% | 298 / 306 | +2.9% | – |
+| N 50 keV into Fe | 59.7 / 63.2 nm | +5.9% (+8.2σ) | 26.2 / 28.4 nm | +8.3% | 39.4 / 43.0 nm | +9.4% | 4.8% / 5.0% | 304 / 321 | +5.7% | – |
 | H 100 keV into Si | 854.1 / 847.4 nm | -0.8% (-3.4σ) | 83.7 / 79.8 nm | -4.6% | 139.7 / 156.5 nm | +12.1% | 0.0% / 0.1% | 12 / 12 | -5.7% | – |
-| B 10 keV into Si | 41.9 / 40.3 nm | -3.8% (-3.5σ) | 18.9 / 17.9 nm | -5.5% | 25.2 / 24.0 nm | -4.9% | 2.9% / 3.0% | 122 / 112 | -7.9% | – |
-| As 100 keV into Si | 71.3 / 69.5 nm | -2.6% (-3.2σ) | 24.5 / 24.4 nm | -0.2% | 22.7 / 22.0 nm | -3.1% | 0.0% / 0.0% | 1674 / 1602 | -4.3% | – |
-| Ar 1 keV into Cu (sputtering) | 1.4 / 1.3 nm | -5.4% (-3.8σ) | 0.8 / 0.8 nm | -3.3% | 1.1 / 1.0 nm | -1.5% | 7.2% / 7.7% | 24 / 14 | -41.4% | 4.02 / 3.05 (-24%) |
-| Ar 1 keV into Si (sputtering) | 3.5 / 3.3 nm | -7.2% (-7.1σ) | 1.5 / 1.5 nm | -0.5% | 1.8 / 1.7 nm | -9.9% | 0.1% / 0.1% | 32 / 22 | -31.9% | 0.63 / 0.36 (-44%) |
-| Ar 1 keV into Au (sputtering) | 1.7 / 1.6 nm | -3.3% (-2.0σ) | 1.0 / 1.0 nm | -2.6% | 1.6 / 1.5 nm | -3.2% | 27.3% / 30.3% | 25 / 13 | -48.3% | 4.20 / 1.32 (-69%) |
+| B 10 keV into Si | 41.9 / 40.3 nm | -3.7% (-3.5σ) | 18.9 / 17.9 nm | -5.4% | 25.2 / 24.0 nm | -4.7% | 2.9% / 3.1% | 122 / 113 | -7.5% | – |
+| As 100 keV into Si | 71.3 / 69.6 nm | -2.4% (-3.0σ) | 24.5 / 24.4 nm | -0.2% | 22.7 / 22.1 nm | -2.7% | 0.0% / 0.0% | 1674 / 1604 | -4.2% | – |
+| Ar 1 keV into Cu (sputtering) | 1.4 / 1.4 nm | -3.8% (-2.7σ) | 0.8 / 0.8 nm | -0.9% | 1.1 / 1.1 nm | +1.0% | 7.2% / 8.1% | 24 / 15 | -38.1% | 4.02 / 4.01 (-0%) |
+| Ar 1 keV into Si (sputtering) | 3.5 / 3.4 nm | -3.9% (-3.8σ) | 1.5 / 1.6 nm | +5.4% | 1.8 / 1.8 nm | -3.8% | 0.1% / 0.2% | 32 / 25 | -19.6% | 0.63 / 0.67 (+6%) |
+| Ar 1 keV into Au (sputtering) | 1.7 / 1.7 nm | +1.9% (+1.1σ) | 1.0 / 1.0 nm | +2.3% | 1.6 / 1.6 nm | +3.0% | 27.3% / 32.5% | 25 / 16 | -36.7% | 4.20 / 3.72 (-11%) |
 
-## Findings (2026-11-24)
+## Findings (updated 2026-11-24)
 
-- **Light and medium ions agree well.** H 100 keV and B 10 keV into Si: ranges within 1%, damage within 4–6%. N 10–50 keV into Sm2Fe17: vacancies within 0.2–2%, ranges within 1.4–4.4% (OPTI-TRIM slightly deeper, growing with energy).
-- **Slow heavy atoms lose too much energy to electrons.** SRIM's IONIZ/PHONON files show Cu recoils from 1 keV Ar putting 11.5% of the energy into ionization, against 33.5% in OPTI-TRIM; 100 keV As in Si puts 10.8% into ionization via the ion, against 21.2%. This explains the remaining gaps: As in Si 10% too shallow with 13% fewer vacancies, full-cascade vacancies about half of SRIM's, and sputter yields 46–70% low.
-- Cause: heavy-ion electronic stopping is scaled from protons with an effective charge. At low velocity this gives 2–5× the Lindhard–Scharff value (Cu in Cu ×2.2, As in Si ×5). Nitrogen in Fe is also about 3× Lindhard–Scharff yet matches SRIM, so the correction depends on ion and target: it needs calibrating against reference heavy-ion stopping tables (Phase 1b), not a blanket switch.
+- **Ranges agree within ±6% in all 12 cases.** H 100 keV and B 10 keV into Si within 1–4%; As 100 keV into Si −2.4% (was −10% before the heavy-ion calibration); N into Sm2Fe17 +2–5% (OPTI-TRIM slightly deeper, growing with energy).
+- **Quick-mode (NRT) damage agrees within 1–8%.** Full-cascade vacancy counts are 20–38% below SRIM's; SRIM's full-cascade mode is known to overcount vacancies (Stoller et al.), and NRT is the recommended comparison.
+- **Sputter yields now match SRIM** (Cu 4.01 vs 4.02, Si 0.67 vs 0.63, Au 3.72 vs 4.20) after two calibrations against measurements, neither using SRIM: heavy-ion stopping fitted to IAEA data, and a low-velocity electronic-stopping falloff chosen against measured sputter yields (see SPUTTER_REPORT.md). Before them, slow heavy atoms lost 2–3× too much energy to electrons and yields were 46–70% low.
 - Backscattering is 1–3 percentage points higher than SRIM's for heavy targets.

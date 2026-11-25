@@ -120,10 +120,10 @@ fn main() {
         eprintln!("done: {}", c.name);
     }
 
-    writeln!(md, "\n## Findings (2026-11-24)\n").unwrap();
-    writeln!(md, "- **Light and medium ions agree well.** H 100 keV and B 10 keV into Si: ranges within 1%, damage within 4–6%. N 10–50 keV into Sm2Fe17: vacancies within 0.2–2%, ranges within 1.4–4.4% (OPTI-TRIM slightly deeper, growing with energy).").unwrap();
-    writeln!(md, "- **Slow heavy atoms lose too much energy to electrons.** SRIM's IONIZ/PHONON files show Cu recoils from 1 keV Ar putting 11.5% of the energy into ionization, against 33.5% in OPTI-TRIM; 100 keV As in Si puts 10.8% into ionization via the ion, against 21.2%. This explains the remaining gaps: As in Si 10% too shallow with 13% fewer vacancies, full-cascade vacancies about half of SRIM's, and sputter yields 46–70% low.").unwrap();
-    writeln!(md, "- Cause: heavy-ion electronic stopping is scaled from protons with an effective charge. At low velocity this gives 2–5× the Lindhard–Scharff value (Cu in Cu ×2.2, As in Si ×5). Nitrogen in Fe is also about 3× Lindhard–Scharff yet matches SRIM, so the correction depends on ion and target: it needs calibrating against reference heavy-ion stopping tables (Phase 1b), not a blanket switch.").unwrap();
+    writeln!(md, "\n## Findings (updated 2026-11-24)\n").unwrap();
+    writeln!(md, "- **Ranges agree within ±6% in all 12 cases.** H 100 keV and B 10 keV into Si within 1–4%; As 100 keV into Si −2.4% (was −10% before the heavy-ion calibration); N into Sm2Fe17 +2–5% (OPTI-TRIM slightly deeper, growing with energy).").unwrap();
+    writeln!(md, "- **Quick-mode (NRT) damage agrees within 1–8%.** Full-cascade vacancy counts are 20–38% below SRIM's; SRIM's full-cascade mode is known to overcount vacancies (Stoller et al.), and NRT is the recommended comparison.").unwrap();
+    writeln!(md, "- **Sputter yields now match SRIM** (Cu 4.01 vs 4.02, Si 0.67 vs 0.63, Au 3.72 vs 4.20) after two calibrations against measurements, neither using SRIM: heavy-ion stopping fitted to IAEA data, and a low-velocity electronic-stopping falloff chosen against measured sputter yields (see SPUTTER_REPORT.md). Before them, slow heavy atoms lost 2–3× too much energy to electrons and yields were 46–70% low.").unwrap();
     writeln!(md, "- Backscattering is 1–3 percentage points higher than SRIM's for heavy targets.").unwrap();
 
     std::fs::write(dir.join("SRIM_COMPARISON.md"), &md).unwrap();

@@ -6,27 +6,28 @@ Ar ions at normal incidence, full cascade, 4000 ions per case, default binding e
 
 | Target | 500 eV | 1 keV | 5 keV |
 |---|---|---|---|
-| Be (4) | 0.23 / 0.58 (×0.40) | 0.47 / 1.06 (×0.44) | 0.94 / 2.29 (×0.41) |
-| C (6) | 0.03 / 0.20 (×0.16) | 0.09 / 0.45 (×0.21) | 0.34 / 1.18 (×0.29) |
-| Al (13) | 0.44 / 0.99 (×0.44) | 0.71 / 1.54 (×0.46) | 1.40 / 2.90 (×0.48) |
-| Si (14) | 0.19 / 0.54 (×0.36) | 0.36 / 0.87 (×0.41) | 0.82 / 1.73 (×0.47) |
-| Ti (22) | 0.40 / 0.58 (×0.70) | 0.71 / 0.90 (×0.79) | 1.37 / 1.73 (×0.79) |
-| Fe (26) | 0.95 / 1.16 (×0.82) | 1.56 / 1.77 (×0.88) | 2.89 / 3.35 (×0.86) |
-| Ni (28) | 1.35 / 1.28 (×1.05) | 2.20 / 1.96 (×1.12) | 4.11 / 3.74 (×1.10) |
-| Cu (29) | 1.91 / 1.75 (×1.09) | 3.02 / 2.60 (×1.16) | 5.39 / 4.83 (×1.12) |
-| Ge (32) | 0.79 / 0.97 (×0.82) | 1.26 / 1.45 (×0.87) | 2.31 / 2.71 (×0.85) |
-| Mo (42) | 0.47 / 0.86 (×0.54) | 0.82 / 1.37 (×0.60) | 1.74 / 2.73 (×0.64) |
-| Ag (47) | 1.20 / 2.60 (×0.46) | 1.89 / 3.81 (×0.50) | 3.50 / 7.08 (×0.49) |
-| Ta (73) | 0.44 / 0.66 (×0.66) | 0.75 / 1.08 (×0.69) | 1.66 / 2.25 (×0.74) |
-| W (74) | 0.42 / 0.66 (×0.63) | 0.72 / 1.10 (×0.65) | 1.70 / 2.30 (×0.74) |
-| Pt (78) | 0.65 / 1.26 (×0.51) | 1.07 / 1.99 (×0.54) | 2.46 / 4.02 (×0.61) |
-| Au (79) | 0.78 / 2.01 (×0.39) | 1.25 / 3.03 (×0.41) | 2.72 / 5.95 (×0.46) |
+| Be (4) | 0.35 / 0.58 (×0.61) | 0.60 / 1.06 (×0.57) | 1.24 / 2.29 (×0.54) |
+| C (6) | 0.10 / 0.20 (×0.49) | 0.18 / 0.45 (×0.41) | 0.54 / 1.18 (×0.46) |
+| Al (13) | 0.75 / 0.99 (×0.75) | 1.20 / 1.54 (×0.78) | 2.02 / 2.90 (×0.70) |
+| Si (14) | 0.40 / 0.54 (×0.74) | 0.66 / 0.87 (×0.75) | 1.30 / 1.73 (×0.75) |
+| Ti (22) | 0.75 / 0.58 (×1.30) | 1.22 / 0.90 (×1.35) | 2.19 / 1.73 (×1.26) |
+| Fe (26) | 1.68 / 1.16 (×1.46) | 2.71 / 1.77 (×1.53) | 4.65 / 3.35 (×1.39) |
+| Ni (28) | 1.85 / 1.28 (×1.44) | 2.98 / 1.96 (×1.52) | 5.39 / 3.74 (×1.44) |
+| Cu (29) | 2.55 / 1.75 (×1.46) | 3.99 / 2.60 (×1.53) | 6.98 / 4.83 (×1.45) |
+| Ge (32) | 1.25 / 0.97 (×1.29) | 1.88 / 1.45 (×1.29) | 3.23 / 2.71 (×1.19) |
+| Mo (42) | 0.92 / 0.86 (×1.07) | 1.50 / 1.37 (×1.10) | 2.92 / 2.73 (×1.07) |
+| Ag (47) | 2.89 / 2.60 (×1.11) | 4.38 / 3.81 (×1.15) | 7.94 / 7.08 (×1.12) |
+| Ta (73) | 0.83 / 0.66 (×1.25) | 1.37 / 1.08 (×1.27) | 2.86 / 2.25 (×1.28) |
+| W (74) | 0.82 / 0.66 (×1.23) | 1.34 / 1.10 (×1.23) | 2.97 / 2.30 (×1.29) |
+| Pt (78) | 1.46 / 1.26 (×1.15) | 2.42 / 1.99 (×1.22) | 5.15 / 4.02 (×1.28) |
+| Au (79) | 2.34 / 2.01 (×1.16) | 3.69 / 3.03 (×1.22) | 7.52 / 5.95 (×1.26) |
 
-Geometric-mean ratio OPTI-TRIM/NPL: 0.59; RMS of ln(ratio): 68%.
+Geometric-mean ratio OPTI-TRIM/NPL: 1.05; RMS of ln(ratio): 36%.
 
-## Findings (2026-11-24)
+## History and findings (2026-11-24)
 
-- Yields are right (×0.85–1.15) for targets close to the ion's mass (Fe, Ni, Cu, Ge) and too low for much lighter (Be, C, Al, Si: ×0.2–0.5) and much heavier targets (Ag, Pt, Au: ×0.4–0.55).
-- Heavy targets: electronic energy loss of slow cascade recoils is the main cause. With recoil electronic stopping switched off (diagnostic only), Ag/W/Au come to ×1.0–1.35. Recoils move 100–1000× slower than any stopping measurement, and the velocity-proportional extrapolation of the calibrated heavy-ion model (e.g. ~9× Lindhard–Scharff for 100 eV Au in Au) is too large there. Cu is the exception: its per-ion low-velocity correction (×0.54) already brings it right, and it overshoots (×1.5) without electronic losses.
-- Light targets stay ×0.5–0.65 even with no recoil electronic losses, so a second, separate cause remains to be found.
-- For comparison, SRIM-2013 gives 1 keV Ar yields of Si 0.63, Cu 4.02, Au 4.20 against NPL 0.87, 2.61, 3.03.
+- **Before the low-velocity falloff:** yields were right (×0.85–1.15) only for targets near the ion's mass (Fe–Ge) and 2–5× too low for light (Be–Si) and heavy (Ag–Au) targets; average ×0.59, 68% scatter.
+- **Cause:** electronic energy loss of very slow cascade atoms. They move 100–1000× slower than any stopping measurement, and the velocity-proportional extrapolation of the calibrated stopping model overestimated their losses. Very slow atoms are known to lose less to electrons than that (d-electrons stop contributing in metals; band-gap thresholds in insulators).
+- **Fix:** below 0.05 keV/u (the slowest IAEA measurements), heavy-ion (Z1 ≥ 3) electronic stopping falls ∝ T (∝ v²) instead of ∝ √T. The exponent was chosen on this benchmark: 0.5 → ×0.63 average, 62% scatter; 0.9–1.2 → ×1.00–1.08, 36–38%; 1.0 used. Hydrogen and helium are unchanged.
+- **Tried and rejected:** adding the nuclear loss of glancing collisions beyond the sampled impact parameter (restores full ZBL nuclear stopping) made yields 3× worse (average ×0.18).
+- **Remaining:** light targets are still low (Be, C ×0.4–0.6; Al, Si ×0.75) and the Fe–Ni–Cu group ~×1.5 high. SRIM-2013 has similar spread (1 keV Ar: Si 0.63, Cu 4.02, Au 4.20 against NPL 0.87, 2.61, 3.03); OPTI-TRIM now gives Si 0.67, Cu 4.01, Au 3.72 in the identical SRIM comparison cases.

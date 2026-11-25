@@ -38,10 +38,21 @@ pub struct FitParams {
     pub k: f64,
 }
 
-/// Lindhard–Scharff low-energy coefficient for ion `z1` in `z2`, expressed per
-/// keV/u: S = c · T^0.5. Used as the physics baseline for interpolation.
+/// Lindhard–Scharff constant: 8π e² a₀ / sqrt(T₀) in eV/(1e15 atoms/cm²) per
+/// sqrt(keV/u), where T₀ = ½ u v₀² = 24.80 keV/u is the energy per mass at the
+/// Bohr velocity. (8π · 14.39964 eV·Å · 0.529177 Å = 19.151 eV/(1e15 atoms/cm²),
+/// divided by sqrt(24.80).)
+///
+/// Note: the often-quoted 1.212 belongs to a different energy unit; using it
+/// with T in keV/u underestimates by √10. It was used here until 2026-11-24,
+/// which only affected diagnostics: in the engine the constant cancels in the
+/// interpolation of fitted parameters.
+pub const LINDHARD_SCHARFF_CONSTANT: f64 = 3.8457;
+
+/// Lindhard–Scharff low-energy stopping coefficient for ion `z1` in `z2`:
+/// S = c · sqrt(T), with T in keV/u and S in eV/(1e15 atoms/cm²).
 pub fn lindhard_scharff_coefficient(z1: f64, z2: f64) -> f64 {
-    1.212 * z1.powf(7.0 / 6.0) * z2 / (z1.powf(2.0 / 3.0) + z2.powf(2.0 / 3.0)).powf(1.5)
+    LINDHARD_SCHARFF_CONSTANT * z1.powf(7.0 / 6.0) * z2 / (z1.powf(2.0 / 3.0) + z2.powf(2.0 / 3.0)).powf(1.5)
 }
 
 impl FitParams {
