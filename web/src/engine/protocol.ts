@@ -80,6 +80,17 @@ export interface Tally {
   /** (energy in eV, angle from the exit surface normal in degrees), up to 4,000 each. */
   backscatterSamples: [number, number][];
   transmitSamples: [number, number][];
+  /** Per-atom exit records [ion number, Z, energy eV, x, y, z (nm), cos x, cos y, cos z], up to 1,000 each. */
+  backscatterExits: number[][];
+  transmitExits: number[][];
+  sputterExits: number[][];
+  /** Stopped ions per bin: sums of |y| (nm), y² (nm²) and radial distance (nm). */
+  lateralAbs: number[];
+  lateralSq: number[];
+  radial: number[];
+  /** Energy the ion gives to target atoms per bin (eV), and energy received per element [species][bin]. */
+  recoilFromIon: number[];
+  recoilReceived: number[][];
   vacancies: number[][];
   replacements: number[];
   interstitials: number[];

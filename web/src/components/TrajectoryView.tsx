@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Tally } from '../engine/protocol';
+import { effectiveBackground } from '../chartExport';
 import { formatNumber } from '../units';
 import { linearTicks } from './ticks';
 
@@ -10,15 +11,18 @@ interface Props {
   showRecoils: boolean;
   /** Text alternative for screen readers. */
   description: string;
+  /** Receives the canvas, for PNG export. */
+  canvasRef?: RefObject<HTMLCanvasElement | null>;
 }
 
 const HEIGHT = 340;
 const M = { top: 14, right: 16, bottom: 42, left: 60 };
 
 /** Side view of ion paths: depth across, lateral position (y) down. */
-export default function TrajectoryView({ trajectories, layers, showRecoils, description }: Props) {
+export default function TrajectoryView({ trajectories, layers, showRecoils, description, canvasRef: externalRef }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const ownRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef = externalRef ?? ownRef;
   const [width, setWidth] = useState(640);
   const [scheme, setScheme] = useState(0);
 
@@ -44,7 +48,9 @@ export default function TrajectoryView({ trajectories, layers, showRecoils, desc
     canvas.height = Math.round(HEIGHT * dpr);
     const ctx = canvas.getContext('2d')!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, HEIGHT);
+    // Opaque background so a saved PNG matches the screen.
+    ctx.fillStyle = effectiveBackground(canvas);
+    ctx.fillRect(0, 0, width, HEIGHT);
     const css = getComputedStyle(document.documentElement);
     const color = (name: string) => css.getPropertyValue(name).trim();
 
@@ -145,7 +151,7 @@ export default function TrajectoryView({ trajectories, layers, showRecoils, desc
     for (const t of trajectories) drawPath(t.ion);
     ctx.restore();
     ctx.globalAlpha = 1;
-  }, [trajectories, layers, showRecoils, width, scheme]);
+  }, [trajectories, layers, showRecoils, width, scheme, canvasRef]);
 
   return (
     <div ref={wrapRef} className="trajectory-view">

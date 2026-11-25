@@ -6,6 +6,15 @@ use serde::{Deserialize, Serialize};
 /// Maximum backscatter/transmission samples kept (energy, angle) per tally.
 pub const MAX_SAMPLES: usize = 4000;
 
+/// Maximum per-atom exit records kept per kind (lowest ion numbers first, so the
+/// kept set doesn't depend on how the run was split).
+pub const MAX_EXITS: usize = 1000;
+
+/// One atom leaving the target, for SRIM-style BACKSCAT/TRANSMIT/SPUTTER lists:
+/// [ion number, Z, energy eV, x nm, y nm, z nm, cos x, cos y, cos z].
+/// The position is where it crosses the surface.
+pub type ExitRecord = [f64; 9];
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Trajectory {
@@ -45,6 +54,20 @@ pub struct Tally {
     /// (energy eV, angle from surface normal in degrees)
     pub backscatter_samples: Vec<[f64; 2]>,
     pub transmit_samples: Vec<[f64; 2]>,
+    /// Per-atom exit records (see [`ExitRecord`]), up to [`MAX_EXITS`] each.
+    #[serde(default)]
+    pub backscatter_exits: Vec<ExitRecord>,
+    #[serde(default)]
+    pub transmit_exits: Vec<ExitRecord>,
+    #[serde(default)]
+    pub sputter_exits: Vec<ExitRecord>,
+    /// Stopped ions per depth bin: sums of |y|, y² and radial distance (nm, nm²).
+    #[serde(default)]
+    pub lateral_abs: Vec<f64>,
+    #[serde(default)]
+    pub lateral_sq: Vec<f64>,
+    #[serde(default)]
+    pub radial: Vec<f64>,
 
     // Damage, per depth bin
     /// [species][bin]
@@ -71,6 +94,13 @@ pub struct Tally {
     pub arc_available: bool,
 
     // Energy deposition, eV per depth bin
+    /// Energy the ion gives to target atoms in collisions.
+    #[serde(default)]
+    pub recoil_from_ion: Vec<f64>,
+    /// [species][bin]: energy received by target atoms of each element in all
+    /// collisions (by the ion and by recoils).
+    #[serde(default)]
+    pub recoil_received: Vec<Vec<f64>>,
     pub ionization_ion: Vec<f64>,
     pub ionization_recoil: Vec<f64>,
     pub phonon_ion: Vec<f64>,
@@ -110,6 +140,11 @@ impl Tally {
             nrt_displacements: vec![0.0; depth_bins],
             arc_displacements: vec![0.0; depth_bins],
             damage_energy: vec![0.0; depth_bins],
+            lateral_abs: vec![0.0; depth_bins],
+            lateral_sq: vec![0.0; depth_bins],
+            radial: vec![0.0; depth_bins],
+            recoil_from_ion: vec![0.0; depth_bins],
+            recoil_received: vec![vec![0.0; depth_bins]; n],
             ionization_ion: vec![0.0; depth_bins],
             ionization_recoil: vec![0.0; depth_bins],
             phonon_ion: vec![0.0; depth_bins],
@@ -147,6 +182,26 @@ impl Tally {
         ] {
             let room = MAX_SAMPLES.saturating_sub(mine.len());
             mine.extend(theirs.iter().take(room));
+        }
+        for (mine, theirs) in [
+            (&mut self.backscatter_exits, &other.backscatter_exits),
+            (&mut self.transmit_exits, &other.transmit_exits),
+            (&mut self.sputter_exits, &other.sputter_exits),
+        ] {
+            mine.extend(theirs.iter().copied());
+            // Stable sort: atoms from one ion keep their order.
+            mine.sort_by(|a, b| a[0].total_cmp(&b[0]));
+            mine.truncate(MAX_EXITS);
+        }
+        add_vec(&mut self.lateral_abs, &other.lateral_abs);
+        add_vec(&mut self.lateral_sq, &other.lateral_sq);
+        add_vec(&mut self.radial, &other.radial);
+        add_vec(&mut self.recoil_from_ion, &other.recoil_from_ion);
+        if self.recoil_received.len() < other.recoil_received.len() {
+            self.recoil_received.resize(other.recoil_received.len(), vec![0.0; self.depth_bins]);
+        }
+        for (v, o) in self.recoil_received.iter_mut().zip(&other.recoil_received) {
+            add_vec(v, o);
         }
         if self.vacancies.len() < other.vacancies.len() {
             self.vacancies.resize(other.vacancies.len(), vec![0.0; self.depth_bins]);

@@ -91,12 +91,15 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 - CSV/JSON/PNG/SVG export; TRIM.IN import/export; SRIM-style output files
 - **Done when:** every SRIM output file has an equivalent view and export
 
-### Phase 5 progress (2026-11-24)
+### Phase 5 — done (2026-11-24)
 - ✅ dpa: NRT-dpa and arc-dpa (Nordlund et al. 2018; Fe, Ni, Cu, Pd, Pt, W) from primary knock-on atoms with the Lindhard damage energy, in either damage mode; fluence input, peak tiles, dpa-by-depth chart and CSV columns. N 50 keV → Fe at 1e15 ions/cm²: peak 0.32 NRT-dpa, 0.17 arc-dpa
 - ✅ TRIM.IN import and export (SRIM layout, Windows-1252, CRLF), including per-element displacement/surface energies and lattice binding; unsupported options are reported as warnings. Checked on a real SRIM-2013 TRIM.IN (N 90 keV → Sm2Fe17)
 - ✅ SRIM-format output files as one ZIP: TDATA, RANGE, VACANCY, IONIZ, PHONON and (full cascade) NOVAC, in SRIM's per-Å-per-ion units; unit test checks them against the tally
 - ✅ Ions leaving the target: energy and exit-angle spectra of backscattered and transmitted ions (% of incident ions per keV / per degree), with counts and means
-- Open: E2RECOIL, LATERAL, and per-ion BACKSCAT/TRANSMIT/SPUTTER lists (the tally keeps only energy and angle, not position or direction cosines); 3D cascade view; PNG/SVG chart export
+- ✅ More SRIM files: E2RECOIL (energy to recoils by depth, from the ion and received per element), LATERAL (lateral spread of stopped ions by depth), and per-atom BACKSCAT, TRANSMIT and SPUTTER lists with surface-crossing position, energy and direction cosines (sputtered directions refracted by the surface barrier). Lists keep the 1,000 lowest-numbered ions, so they don't depend on how the run is split (unit-tested)
+- ✅ 3D view of ion paths and cascades: drag or arrow keys to turn, zoom, preset viewpoints, step through single ions
+- ✅ Save any chart as PNG or SVG (colors resolved for use outside the page; title, legend and axis labels included); ion-path views save as PNG
+- Not planned: COLLISON.txt (every collision of every ion; too large to keep in the browser) and RANGE_3D.txt (could be added from stop positions if wanted)
 
 ### Phase 6 — Accessibility, help, release (features 1, 9, 10)
 - Accessibility audit (keyboard, screen reader, contrast, colour-blind palettes, text scaling)

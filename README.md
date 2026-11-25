@@ -2,9 +2,9 @@
 
 An open, accessible simulator for the stopping and range of ions in matter. It runs in any modern web browser, with a physics engine written in Rust and compiled to WebAssembly.
 
-> Status: Phase 5 mostly done. Two tools work in the browser:
+> Status: Phase 5 done. Two tools work in the browser:
 > - **Stopping & Range:** stopping powers, path length and projected range for any ion in any element or compound, with CSV export. Validated against NIST ([validation/REPORT.md](validation/REPORT.md)).
-> - **Ion simulation:** TRIM-style Monte Carlo of ions in layered targets, run on all CPU cores: ranges, damage (quick NRT or full cascade), dpa (NRT and arc-dpa), sputtering, energy and angle spectra of backscattered and transmitted ions, energy deposition and live trajectories ([validation/TRANSPORT_REPORT.md](validation/TRANSPORT_REPORT.md)). Imports and exports SRIM `TRIM.IN` files and downloads SRIM-format output files (TDATA, RANGE, VACANCY, IONIZ, PHONON, NOVAC).
+> - **Ion simulation:** TRIM-style Monte Carlo of ions in layered targets, run on all CPU cores: ranges, damage (quick NRT or full cascade), dpa (NRT and arc-dpa), sputtering, energy and angle spectra of backscattered and transmitted ions, energy deposition, and live trajectories in side and 3D views ([validation/TRANSPORT_REPORT.md](validation/TRANSPORT_REPORT.md)). Imports and exports SRIM `TRIM.IN` files and downloads SRIM-format output files (TDATA, RANGE, VACANCY, IONIZ, PHONON, E2RECOIL, LATERAL, NOVAC, BACKSCAT, TRANSMIT, SPUTTER). Every chart can be saved as PNG or SVG.
 >
 > See [PLAN.md](PLAN.md) for the roadmap.
 

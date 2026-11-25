@@ -15,6 +15,7 @@ import { Chart, type AxisOptions, type ChartOptions, type Datum } from 'react-ch
 import useChartContext from 'react-charts/es/utils/chartContext';
 import { formatNumber, superscript } from '../units';
 import { niceMax } from './ticks';
+import ExportButtons from './ExportButtons';
 
 export interface ChartSeries {
   key: string;
@@ -81,6 +82,7 @@ const near = (list: number[], v: number) => list.some((m) => Math.abs(m - v) <= 
 
 export default function LineChart({ title, description, x, xLabel, formatX, yLabel, series, stale, xScale = 'log', yScale = 'log', dataTable = false }: Props) {
   const bodyRef = useRef<HTMLDivElement>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
   const geomRef = useRef<Geometry | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const [keyboard, setKeyboard] = useState(false);
@@ -301,7 +303,7 @@ export default function LineChart({ title, description, x, xLabel, formatX, yLab
           {description} Use the left and right arrow keys to read values; hold Shift to move faster.
           {dataTable ? ' The values are also in the data table after the chart.' : ' The same values are in the table below.'}
         </p>
-        <div className="chart-plot" aria-hidden="true">
+        <div className="chart-plot" aria-hidden="true" ref={plotRef}>
           <Chart options={options} />
         </div>
         {active !== null && activePx !== null && (
@@ -327,6 +329,7 @@ export default function LineChart({ title, description, x, xLabel, formatX, yLab
         </p>
       </div>
       <p className="chart-axis-x" aria-hidden="true">{xLabel}</p>
+      <ExportButtons container={plotRef} info={{ title, xLabel, yLabel, legend: series }} />
       {dataTable && (
         <details className="chart-data">
           <summary>Data table</summary>

@@ -7,6 +7,8 @@ import { ElementInsertButton, ElementSelect } from './ElementPicker';
 import LineChart, { type ChartSeries } from './LineChart';
 import SettingsPanel, { NARROW_QUERY } from './SettingsPanel';
 import TrajectoryView from './TrajectoryView';
+import CascadeView3D from './CascadeView3D';
+import { exportCanvas } from '../chartExport';
 import { makeZip } from '../zip';
 
 interface LayerInput {
@@ -57,6 +59,8 @@ export default function SimulationPage() {
   const [importNote, setImportNote] = useState<{ ok: boolean; text: string; warnings: string[] } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [showRecoils, setShowRecoils] = useState(true);
+  const [pathView, setPathView] = useState<'side' | '3d'>('side');
+  const pathCanvas = useRef<HTMLCanvasElement>(null);
   const [rangeHint, setRangeHint] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [progress, setProgress] = useState<RunProgress | null>(null);
@@ -65,7 +69,7 @@ export default function SimulationPage() {
   const configRef = useRef<SimConfig | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId() };
+  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId(), pathView: useId() };
 
   useEffect(() => {
     callEngine('elementTable').then(setElements).catch((e: Error) => setFormError(e.message));
@@ -576,7 +580,7 @@ export default function SimulationPage() {
               className="button-secondary"
               onClick={() => void downloadSrimFiles()}
               disabled={!view}
-              title="TDATA, RANGE, VACANCY, IONIZ, PHONON (and NOVAC for full cascades) in SRIM's layout"
+              title="TDATA, RANGE, VACANCY, IONIZ, PHONON, E2RECOIL, LATERAL, plus NOVAC and SPUTTER for full cascades and BACKSCAT/TRANSMIT when ions leave the target, in SRIM's layout"
             >
               SRIM-format files (ZIP)
             </button>
@@ -730,12 +734,42 @@ export default function SimulationPage() {
                   <li><svg width="24" height="10" className="legend-key"><line x1="1" x2="23" y1="5" y2="5" style={{ stroke: 'var(--series-2)' }} /></svg>Knocked-on atoms</li>
                 )}
               </ul>
-              <TrajectoryView
-                trajectories={view.tally.trajectories}
-                layers={view.layerMarks}
-                showRecoils={result.config.mode === 'full' && showRecoils}
-                description={`Side view of the paths of the first ${view.tally.trajectories.length} ions, entering from the left. Mean depth ${formatLength(view.summary.meanDepthNm)}, lateral spread ${formatLength(view.summary.lateralStraggleNm)}.`}
-              />
+              <div className="segmented" role="radiogroup" aria-label="Ion path view">
+                {(['side', '3d'] as const).map((v) => (
+                  <label key={v} className={pathView === v ? 'segmented-on' : ''}>
+                    <input type="radio" name={ids.pathView} value={v} checked={pathView === v} onChange={() => setPathView(v)} />
+                    {v === 'side' ? 'Side view' : '3D view'}
+                  </label>
+                ))}
+              </div>
+              {pathView === 'side' ? (
+                <TrajectoryView
+                  trajectories={view.tally.trajectories}
+                  layers={view.layerMarks}
+                  showRecoils={result.config.mode === 'full' && showRecoils}
+                  canvasRef={pathCanvas}
+                  description={`Side view of the paths of the first ${view.tally.trajectories.length} ions, entering from the left. Mean depth ${formatLength(view.summary.meanDepthNm)}, lateral spread ${formatLength(view.summary.lateralStraggleNm)}.`}
+                />
+              ) : (
+                <CascadeView3D
+                  trajectories={view.tally.trajectories}
+                  thicknessNm={view.layerMarks[view.layerMarks.length - 1]?.endNm ?? 0}
+                  showRecoils={result.config.mode === 'full' && showRecoils}
+                  canvasRef={pathCanvas}
+                  description={`3D view of the paths of the first ${view.tally.trajectories.length} ions${result.config.mode === 'full' && showRecoils ? ' and their knocked-on atoms' : ''}, with the target surface outlined.`}
+                />
+              )}
+              <div className="chart-export">
+                <span className="chart-export-label">Save image:</span>
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => pathCanvas.current && void exportCanvas(pathCanvas.current, `Ion paths ${pathView === 'side' ? 'side view' : '3D view'}`)}
+                  aria-label="Save the ion paths as PNG"
+                >
+                  PNG
+                </button>
+              </div>
             </figure>
 
             <div className="charts">

@@ -13,7 +13,7 @@ use crate::electronic::electronic_stopping;
 use crate::elements;
 use crate::potential::{scatter_table, screening_length, E2_EV_ANGSTROM};
 use crate::rng::Rng;
-use crate::tally::{Tally, Trajectory, MAX_SAMPLES};
+use crate::tally::{ExitRecord, Tally, Trajectory, MAX_EXITS, MAX_SAMPLES};
 use crate::target::{EngineError, Material};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
@@ -143,6 +143,8 @@ struct Pair {
 }
 
 struct Particle {
+    /// Number of the incident ion this atom belongs to.
+    ion: u64,
     species: usize,
     e: f64,
     pos: [f64; 3],
@@ -317,7 +319,7 @@ impl Simulation {
         let record = index < self.cfg.trajectories;
         let mut traj = record.then(|| Trajectory { ion_index: index, ion: vec![[0.0; 3]], recoils: Vec::new() });
         let mut stack = Vec::new();
-        let ion = Particle { species: 0, e: self.e0, pos: [0.0; 3], dir: self.ion_dir, displaced: false };
+        let ion = Particle { ion: index, species: 0, e: self.e0, pos: [0.0; 3], dir: self.ion_dir, displaced: false };
         self.transport(ion, true, &mut rng, t, &mut stack, traj.as_mut().map(|tr| &mut tr.ion));
         while let Some(p) = stack.pop() {
             let mut path = traj.as_ref().filter(|tr| tr.recoils.len() < MAX_RECOIL_PATHS).map(|_| vec![nm(p.pos)]);
@@ -398,6 +400,10 @@ impl Simulation {
             let bin = self.bin(p.pos[0]);
             let e_after = p.e - transfer;
             let displaced = transfer > comp.displacement;
+            t.recoil_received[comp.species - 1][bin] += transfer;
+            if primary {
+                t.recoil_from_ion[bin] += transfer;
+            }
 
             // dpa bookkeeping: primary knock-on atoms (the ion's displacing
             // collisions), the standard basis for NRT- and arc-dpa.
@@ -430,6 +436,7 @@ impl Simulation {
                         let lattice = if displaced { self.cfg.lattice_binding_ev.min(transfer) } else { 0.0 };
                         t.phonon_recoil[bin] += lattice;
                         stack.push(Particle {
+                            ion: p.ion,
                             species: comp.species,
                             e: transfer - lattice,
                             pos: p.pos,
@@ -491,6 +498,9 @@ impl Simulation {
             let r = (y * y + z * z).sqrt();
             t.sum_radial += r;
             t.sum_radial2 += r * r;
+            t.lateral_abs[bin] += y.abs();
+            t.lateral_sq[bin] += y * y;
+            t.radial[bin] += r;
         } else if p.displaced && !replacement {
             t.interstitials[bin] += 1.0;
         }
@@ -503,6 +513,9 @@ impl Simulation {
             if t.backscatter_samples.len() < MAX_SAMPLES {
                 t.backscatter_samples.push([p.e, (-p.dir[0]).clamp(-1.0, 1.0).acos().to_degrees()]);
             }
+            if t.backscatter_exits.len() < MAX_EXITS {
+                t.backscatter_exits.push(self.exit_record(p, 0.0, p.e, p.dir));
+            }
             return;
         }
         let es = self.species[p.species].surface_binding;
@@ -510,6 +523,16 @@ impl Simulation {
             t.sputtered[p.species - 1] += 1.0;
             t.sputter_energy += p.e - es;
             t.surface_binding_loss += es;
+            if t.sputter_exits.len() < MAX_EXITS {
+                // The planar barrier takes Es from the normal motion only, which
+                // bends the path away from the normal.
+                let e_out = p.e - es;
+                let normal = -((p.e * p.dir[0] * p.dir[0] - es) / e_out).max(0.0).sqrt();
+                let side = (1.0 - normal * normal).max(0.0).sqrt();
+                let along = (p.dir[1] * p.dir[1] + p.dir[2] * p.dir[2]).sqrt();
+                let dir = if along > 0.0 { [normal, p.dir[1] / along * side, p.dir[2] / along * side] } else { [-1.0, 0.0, 0.0] };
+                t.sputter_exits.push(self.exit_record(p, 0.0, e_out, dir));
+            }
         } else {
             // Not enough energy to escape the surface: stops there.
             t.phonon_recoil[0] += p.e;
@@ -526,10 +549,21 @@ impl Simulation {
             if t.transmit_samples.len() < MAX_SAMPLES {
                 t.transmit_samples.push([p.e, p.dir[0].clamp(-1.0, 1.0).acos().to_degrees()]);
             }
+            if t.transmit_exits.len() < MAX_EXITS {
+                t.transmit_exits.push(self.exit_record(p, self.thickness, p.e, p.dir));
+            }
         } else {
             t.recoils_transmitted += 1;
             t.recoil_transmit_energy += p.e;
         }
+    }
+
+    /// Exit record at the point where the straight path crossed the plane x = `surface` (Å).
+    fn exit_record(&self, p: &Particle, surface: f64, e: f64, dir: [f64; 3]) -> ExitRecord {
+        let back = if p.dir[0] != 0.0 { (p.pos[0] - surface) / p.dir[0] } else { 0.0 };
+        let at = [surface, p.pos[1] - p.dir[1] * back, p.pos[2] - p.dir[2] * back];
+        let [x, y, z] = nm64(at);
+        [p.ion as f64, self.species[p.species].z as f64, e, x, y, z, dir[0], dir[1], dir[2]]
     }
 }
 
