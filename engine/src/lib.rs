@@ -16,6 +16,7 @@ pub mod simulation;
 pub mod stopping;
 pub mod table;
 pub mod tally;
+pub mod trim_in;
 pub mod target;
 pub mod units;
 
@@ -202,6 +203,21 @@ pub fn merge_tallies_js(tallies: Vec<String>) -> Result<String, JsError> {
         serde_json::to_string(&merged).unwrap(),
         serde_json::to_string(&summary).unwrap()
     ))
+}
+
+/// Parses a SRIM `TRIM.IN`; returns {"config", "ions", "warnings"} as JSON.
+#[wasm_bindgen(js_name = parseTrimIn)]
+pub fn parse_trim_in_js(text: &str) -> Result<String, JsError> {
+    let parsed = trim_in::parse(text).map_err(|e| JsError::new(&e.0))?;
+    Ok(serde_json::to_string(&parsed).unwrap())
+}
+
+/// Writes simulation settings (JSON, as for `JsSimulation`) as a SRIM `TRIM.IN`.
+#[wasm_bindgen(js_name = writeTrimIn)]
+pub fn write_trim_in_js(config_json: &str, ions: f64) -> Result<String, JsError> {
+    let cfg: simulation::SimConfig =
+        serde_json::from_str(config_json).map_err(|e| JsError::new(&format!("Invalid simulation settings: {e}")))?;
+    trim_in::write(&cfg, ions.max(1.0) as u64).map_err(|e| JsError::new(&e.0))
 }
 
 /// Atom fractions of a formula as [Z, fraction, Z, fraction, ...]; throws a

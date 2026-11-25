@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
-import type { ElementInfo, MergedResult, SimConfig } from '../engine/protocol';
+import type { ElementInfo, ElementOverride, MergedResult, SimConfig } from '../engine/protocol';
 import { SimulationRunner, defaultWorkerCount, type RunProgress } from '../engine/runner';
 import { ENERGY_UNITS, formatNumber, toKeV, type EnergyUnitId } from '../units';
 import { ElementInsertButton, ElementSelect } from './ElementPicker';
@@ -14,6 +14,8 @@ interface LayerInput {
   density: string;
   thickness: string;
   unit: 'nm' | 'µm';
+  /** Layer name from an imported TRIM.IN; dropped when the material is edited. */
+  name?: string;
 }
 
 const SPECIES_COLORS = ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5', '--series-6', '--series-7', '--series-8'];
@@ -49,6 +51,10 @@ export default function SimulationPage() {
   const [seed, setSeed] = useState('1');
   // Ion fluence for converting displacements to dpa (ions/cm²); changes need no re-run.
   const [fluence, setFluence] = useState('1e15');
+  // Binding energies imported from a TRIM.IN (null = OPTI-TRIM defaults).
+  const [binding, setBinding] = useState<{ overrides: ElementOverride[]; latticeBindingEv: number } | null>(null);
+  const [importNote, setImportNote] = useState<{ ok: boolean; text: string; warnings: string[] } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [showRecoils, setShowRecoils] = useState(true);
   const [rangeHint, setRangeHint] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -87,7 +93,55 @@ export default function SimulationPage() {
   const paused = progress?.state === 'paused';
 
   function updateLayer(id: number, patch: Partial<LayerInput>) {
-    setLayers((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+    setLayers((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch, ...(patch.formula !== undefined && patch.formula !== l.formula ? { name: undefined } : {}) } : l)));
+  }
+
+  async function importTrimIn(file: File) {
+    try {
+      // SRIM writes Windows-1252; every field we read is ASCII.
+      const text = new TextDecoder('windows-1252').decode(await file.arrayBuffer());
+      const { config: c, ions: n, warnings } = await callEngine('parseTrimIn', text);
+      setIonZ(c.ionZ);
+      setIonMass(c.ionMass !== undefined ? String(c.ionMass) : '');
+      setEnergy(String(c.energyKeV));
+      setEnergyUnit('keV');
+      setAngle(String(c.angleDeg));
+      setLayers(
+        c.layers.map((l) => {
+          const um = l.thicknessNm >= 10_000;
+          return {
+            id: nextLayerId++,
+            formula: l.formula,
+            name: l.name || undefined,
+            density: l.density !== undefined ? String(l.density) : '',
+            thickness: String(Number((um ? l.thicknessNm / 1000 : l.thicknessNm).toPrecision(6))),
+            unit: um ? 'µm' : 'nm',
+          };
+        }),
+      );
+      setMode(c.mode);
+      setIons(String(n));
+      setSeed(String(c.seed));
+      const overrides = c.layers.flatMap((l) => l.overrides ?? []).filter((o, i, all) => all.findIndex((x) => x.z === o.z) === i);
+      setBinding({ overrides, latticeBindingEv: c.latticeBindingEv ?? 0 });
+      setImportNote({ ok: true, text: `Loaded ${file.name}: ${n.toLocaleString()} ions, ${c.layers.length} ${c.layers.length === 1 ? 'layer' : 'layers'}.`, warnings });
+      setFormError(null);
+    } catch (e) {
+      setImportNote({ ok: false, text: `Couldn't read ${file.name}: ${e instanceof Error ? e.message : String(e)}`, warnings: [] });
+    }
+  }
+
+  async function exportTrimIn() {
+    const config = buildConfig();
+    if (typeof config === 'string') {
+      setFormError(config);
+      return;
+    }
+    try {
+      download('TRIM.IN', await callEngine('writeTrimIn', config, Number(ions)), 'text/plain');
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : String(e));
+    }
   }
 
   function buildConfig(): SimConfig | string {
@@ -107,9 +161,26 @@ export default function SimulationPage() {
       if (t === null || t <= 0) return `Layer ${i + 1} needs a thickness above zero.`;
       const d = l.density.trim() === '' ? undefined : parseNumber(l.density);
       if (d === null || (d !== undefined && d <= 0)) return `Layer ${i + 1}: the density must be a positive number.`;
-      out.push({ name: l.formula.trim(), formula: l.formula.trim(), density: d, thicknessNm: t * (l.unit === 'µm' ? 1000 : 1) });
+      out.push({
+        name: l.name ?? l.formula.trim(),
+        formula: l.formula.trim(),
+        density: d,
+        thicknessNm: t * (l.unit === 'µm' ? 1000 : 1),
+        overrides: binding?.overrides,
+      });
     }
-    return { ionZ, ionMass: mass, energyKeV, angleDeg: a, layers: out, mode, seed: s, depthBins: 100, trajectories: 60 };
+    return {
+      ionZ,
+      ionMass: mass,
+      energyKeV,
+      angleDeg: a,
+      layers: out,
+      mode,
+      seed: s,
+      depthBins: 100,
+      trajectories: 60,
+      latticeBindingEv: binding?.latticeBindingEv ?? 0,
+    };
   }
 
   function run() {
@@ -288,6 +359,52 @@ export default function SimulationPage() {
           </>
         }
       >
+        <div className="trim-io" role="group" aria-label="SRIM input files">
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".in,.IN,.txt,text/plain"
+            className="visually-hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void importTrimIn(f);
+              e.target.value = '';
+            }}
+          />
+          <button type="button" className="button-secondary" disabled={running || paused} onClick={() => fileRef.current?.click()}>
+            Import TRIM.IN
+          </button>
+          <button type="button" className="button-secondary" disabled={running || paused} onClick={() => void exportTrimIn()}>
+            Export TRIM.IN
+          </button>
+        </div>
+        {importNote && (
+          <div className={importNote.ok ? 'notes' : 'error'} role={importNote.ok ? 'status' : 'alert'}>
+            <p className="notes-title">{importNote.text}</p>
+            {importNote.warnings.length > 0 && (
+              <ul>
+                {importNote.warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {binding && (
+          <p className="hint binding-note">
+            Using binding energies from the file:{' '}
+            {binding.overrides
+              .map((o) => `${elements.find((e) => e.z === o.z)?.symbol ?? o.z} E_d ${o.displacementEv ?? '–'} / E_s ${o.surfaceBindingEv ?? '–'} eV`)
+              .join('; ')}
+            ; lattice binding {binding.latticeBindingEv} eV.{' '}
+            <button type="button" className="link-button" onClick={() => setBinding(null)}>
+              Use OPTI-TRIM defaults
+            </button>
+          </p>
+        )}
+
         <fieldset disabled={running || paused}>
           <legend>Ion beam</legend>
           <label htmlFor={ids.ion}>Element</label>

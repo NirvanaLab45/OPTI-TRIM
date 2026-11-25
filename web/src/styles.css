@@ -1109,3 +1109,15 @@ progress {
 .dpa-panel .tiles {
   margin-bottom: 0.75rem;
 }
+
+/* TRIM.IN import/export */
+.trim-io {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.binding-note {
+  margin: 0 0 0.75rem;
+}

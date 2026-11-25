@@ -7,11 +7,13 @@ import init, {
   elementTable,
   engineVersion,
   mergeTallies,
+  parseTrimIn,
+  writeTrimIn,
   parseFormula,
   stoppingPower,
   stoppingTable,
 } from '../engine-pkg/engine';
-import type { ElementInfo, EngineMethods, EngineRequest, EngineResponse, MergedResult, Method } from './protocol';
+import type { ElementInfo, EngineMethods, EngineRequest, EngineResponse, MergedResult, Method, TrimInput } from './protocol';
 
 type Handlers = {
   [M in Method]: (...args: EngineMethods[M]['args']) => EngineMethods[M]['result'];
@@ -27,6 +29,8 @@ const handlers: Handlers = {
     return [electronic, nuclear];
   },
   mergeTallies: (tallies) => JSON.parse(mergeTallies(tallies)) as MergedResult,
+  parseTrimIn: (text) => JSON.parse(parseTrimIn(text)) as TrimInput,
+  writeTrimIn: (config, ions) => writeTrimIn(JSON.stringify(config), ions),
   stoppingTable: (z1, m1, formula, density, eMin, eMax) => {
     const t = stoppingTable(z1, m1, formula, density, eMin, eMax);
     try {

@@ -36,16 +36,32 @@ export interface StoppingTableData {
 }
 
 /** Monte Carlo settings; mirrors engine/src/simulation.rs SimConfig. */
+/** Per-element binding energies (eV); mirrors engine ElementOverride. */
+export interface ElementOverride {
+  z: number;
+  displacementEv?: number | null;
+  surfaceBindingEv?: number | null;
+}
+
+/** A parsed SRIM TRIM.IN. */
+export interface TrimInput {
+  config: SimConfig;
+  ions: number;
+  warnings: string[];
+}
+
 export interface SimConfig {
   ionZ: number;
   ionMass?: number;
   energyKeV: number;
   angleDeg: number;
-  layers: { name: string; thicknessNm: number; formula: string; density?: number }[];
+  layers: { name: string; thicknessNm: number; formula: string; density?: number; overrides?: ElementOverride[] }[];
   mode: 'quick' | 'full';
   seed: number;
   depthBins: number;
   trajectories: number;
+  /** Energy a displaced atom loses to its site (eV); default 0. */
+  latticeBindingEv?: number;
 }
 
 type Point = [number, number, number];
@@ -141,6 +157,10 @@ export interface EngineMethods {
   };
   /** Merges per-worker tally JSON strings. */
   mergeTallies: { args: [tallies: string[]]; result: MergedResult };
+  /** Parses a SRIM TRIM.IN; throws a readable error for an invalid file. */
+  parseTrimIn: { args: [text: string]; result: TrimInput };
+  /** Writes settings as a SRIM TRIM.IN. */
+  writeTrimIn: { args: [config: SimConfig, ions: number]; result: string };
 }
 
 export type Method = keyof EngineMethods;
