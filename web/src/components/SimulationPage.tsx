@@ -148,19 +148,30 @@ export default function SimulationPage() {
     const sum = (a: number[], b: number[]) => a.map((v, i) => v + b[i]);
     let end = 0;
     const layerMarks = result.config.layers.map((l) => ({ endNm: (end += l.thicknessNm), name: l.name }));
+    // Depth charts stop a little past the deepest bin with any data, so a thick
+    // target doesn't squeeze the profiles against the left edge. (CSV keeps all bins.)
+    const profiles = [tally.rangeHist, ...tally.vacancies, tally.ionizationIon, tally.ionizationRecoil, tally.phononIon, tally.phononRecoil];
+    const lastPositive = (a: number[]) => {
+      for (let i = a.length - 1; i >= 0; i--) if (a[i] > 0) return i;
+      return -1;
+    };
+    const lastBin = Math.max(0, ...profiles.map(lastPositive));
+    const shown = Math.min(tally.depthBins, Math.max(10, Math.ceil((lastBin + 1) * 1.15) + 1));
+    const cut = (s: ChartSeries[]) => s.map((c) => ({ ...c, values: c.values.slice(0, shown) }));
     return {
       tally,
       summary,
       x,
+      chartX: x.slice(0, shown),
       formatX,
       depthUnit,
       layerMarks,
-      rangeSeries: [{ key: 'stopped', label: 'Ions stopped', colorVar: '--series-1', values: tally.rangeHist.map((v) => (v / n / w) * 100) }] as ChartSeries[],
-      vacancySeries: tally.species.map((sym, i) => ({ key: sym, label: sym, colorVar: SPECIES_COLORS[i % 8], dash: DASHES[i % 8], values: perNm(tally.vacancies[i]) })) as ChartSeries[],
-      energySeries: [
+      rangeSeries: cut([{ key: 'stopped', label: 'Ions stopped', colorVar: '--series-1', values: tally.rangeHist.map((v) => (v / n / w) * 100) }]),
+      vacancySeries: cut(tally.species.map((sym, i) => ({ key: sym, label: sym, colorVar: SPECIES_COLORS[i % 8], dash: DASHES[i % 8], values: perNm(tally.vacancies[i]) }))),
+      energySeries: cut([
         { key: 'ion', label: 'Ionization', colorVar: '--series-1', values: perNm(sum(tally.ionizationIon, tally.ionizationRecoil)) },
         { key: 'ph', label: 'Phonons', colorVar: '--series-2', dash: '6 4', values: perNm(sum(tally.phononIon, tally.phononRecoil)) },
-      ] as ChartSeries[],
+      ]),
     };
   }, [result]);
 
@@ -447,7 +458,7 @@ export default function SimulationPage() {
               <LineChart
                 title="Where ions stop (% per nm)"
                 description="Percentage of ions that come to rest per nanometer of depth."
-                x={view.x}
+                x={view.chartX}
                 xLabel={`Depth (${view.depthUnit})`}
                 formatX={view.formatX}
                 yLabel="% per nm"
@@ -460,7 +471,7 @@ export default function SimulationPage() {
               <LineChart
                 title={`Vacancies by depth (per ion per nm${result.config.mode === 'quick' ? ', NRT' : ''})`}
                 description="Vacancies created per incident ion per nanometer of depth, for each target element."
-                x={view.x}
+                x={view.chartX}
                 xLabel={`Depth (${view.depthUnit})`}
                 formatX={view.formatX}
                 yLabel="vacancies / (ion · nm)"
@@ -473,7 +484,7 @@ export default function SimulationPage() {
               <LineChart
                 title="Energy deposited by depth (eV per ion per nm)"
                 description="Energy given to electrons (ionization) and to atomic motion (phonons) per incident ion per nanometer of depth."
-                x={view.x}
+                x={view.chartX}
                 xLabel={`Depth (${view.depthUnit})`}
                 formatX={view.formatX}
                 yLabel="eV / (ion · nm)"

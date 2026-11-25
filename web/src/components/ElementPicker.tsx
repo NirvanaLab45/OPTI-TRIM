@@ -154,6 +154,16 @@ export function PeriodicTableDialog({ open, title, elements, selectedZ, onPick, 
         // A click on the backdrop (the dialog element itself) closes it.
         if (e.target === dialogRef.current) onClose();
       }}
+      onKeyDown={(e) => {
+        // Typing a letter or digit anywhere outside the search box (e.g. while a
+        // table cell has focus) starts a search instead of doing nothing.
+        const inSearch = e.target === searchRef.current;
+        if (!inSearch && e.key.length === 1 && /[\p{L}\p{N}]/u.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          setQuery(e.key);
+          searchRef.current?.focus();
+        }
+      }}
     >
       <div className="picker-inner">
         <div className="picker-head">
