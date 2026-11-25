@@ -17,7 +17,9 @@ import {
   type EnergyUnitId,
   type TargetContext,
 } from '../units';
+import { ElementInsertButton, ElementSelect } from './ElementPicker';
 import LineChart from './LineChart';
+import SettingsPanel from './SettingsPanel';
 
 /** A few common compounds until the materials library arrives (Phase 4). Densities in g/cm³. */
 const PRESETS: { name: string; formula: string; density: string }[] = [
@@ -74,6 +76,8 @@ export default function StoppingCalculator() {
   const [stoppingUnit, setStoppingUnit] = useState('keV/µm');
   const [rangeUnit, setRangeUnit] = useState(AUTO_RANGE);
   const requestId = useRef(0);
+  const formulaRef = useRef<HTMLInputElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
   const ids = { ion: useId(), mass: useId(), formula: useId(), density: useId(), preset: useId(), eMin: useId(), eMax: useId(), su: useId(), ru: useId() };
 
   const set = <K extends keyof Inputs>(key: K, value: Inputs[K]) => setInputs((prev) => ({ ...prev, [key]: value }));
@@ -205,17 +209,23 @@ export default function StoppingCalculator() {
 
   return (
     <div className="calculator">
-      <form className="inputs card" onSubmit={(e) => e.preventDefault()} aria-label="Calculation settings">
+      <SettingsPanel
+        title="Settings"
+        summary={`${ion?.name ?? 'Ion'} in ${inputs.formula.trim() || '?'}, ${inputs.eMin} ${inputs.eMinUnit} to ${inputs.eMax} ${inputs.eMaxUnit}`}
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
+        onSubmit={(e) => e.preventDefault()}
+      >
         <fieldset>
           <legend>Ion</legend>
           <label htmlFor={ids.ion}>Element</label>
-          <select id={ids.ion} value={inputs.ionZ} onChange={(e) => setInputs((p) => ({ ...p, ionZ: Number(e.target.value), ionMass: '' }))}>
-            {elements.map((el) => (
-              <option key={el.z} value={el.z}>
-                {el.symbol}: {el.name} ({el.z})
-              </option>
-            ))}
-          </select>
+          <ElementSelect
+            id={ids.ion}
+            label="Ion element"
+            elements={elements}
+            value={inputs.ionZ}
+            onChange={(z) => setInputs((p) => ({ ...p, ionZ: z, ionMass: '' }))}
+          />
           <label htmlFor={ids.mass}>Mass (u)</label>
           <input
             id={ids.mass}
@@ -252,16 +262,27 @@ export default function StoppingCalculator() {
             ))}
           </select>
           <label htmlFor={ids.formula}>Element or chemical formula</label>
-          <input
-            id={ids.formula}
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            value={inputs.formula}
-            aria-describedby={`${ids.formula}-hint`}
-            aria-invalid={composition?.ok === false}
-            onChange={(e) => set('formula', e.target.value)}
-          />
+          <div className="input-with-unit">
+            <input
+              ref={formulaRef}
+              id={ids.formula}
+              type="text"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={inputs.formula}
+              aria-describedby={`${ids.formula}-hint`}
+              aria-invalid={composition?.ok === false}
+              onChange={(e) => set('formula', e.target.value)}
+            />
+            <ElementInsertButton
+              inputRef={formulaRef}
+              elements={elements}
+              value={inputs.formula}
+              onValue={(v) => set('formula', v)}
+              label="Insert an element into the target formula from the periodic table"
+            />
+          </div>
           <p id={`${ids.formula}-hint`} className={`hint${composition?.ok === false ? ' hint-error' : ''}`} aria-live="polite">
             {composition === null
               ? 'For example Si, Al2O3 or Ca(OH)2.'
@@ -310,7 +331,7 @@ export default function StoppingCalculator() {
             ))}
           </select>
         </fieldset>
-      </form>
+      </SettingsPanel>
 
       <section className="results" aria-labelledby="results-heading" id="results">
         <div className="results-header">

@@ -361,9 +361,43 @@ button:disabled {
   border-radius: var(--radius);
 }
 
+/* React Charts sizes itself to this box. */
+.chart-plot {
+  height: 18.75rem;
+  touch-action: pan-y; /* vertical swipes scroll the page; horizontal drags read values */
+}
+
 .chart-body svg {
   display: block;
   overflow: visible;
+}
+
+/* Theme React Charts' axes (it sets fixed rgba colors and a 10px font inline). */
+.chart-plot .tickLabel {
+  fill: var(--tick) !important;
+  font-size: 0.75rem !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-plot .domain,
+.chart-plot .domainAndTicks line {
+  stroke: var(--axis);
+}
+
+.chart-plot .grid line {
+  stroke: var(--grid);
+}
+
+.chart-axis-y,
+.chart-axis-x {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.chart-axis-x {
+  text-align: center;
+  margin-bottom: 0.25rem;
 }
 
 .grid {
@@ -417,6 +451,7 @@ button:disabled {
 .chart-tooltip {
   position: absolute;
   top: 8px;
+  z-index: 1;
   min-width: 11rem;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -527,32 +562,45 @@ fieldset:disabled {
 }
 
 .layer-row {
-  display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr);
-  gap: 0.25rem 0.5rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 0.5rem;
+  padding: 0.5rem 0.75rem 0.75rem;
   margin-bottom: 0.5rem;
 }
 
-.layer-row > button {
-  grid-column: 2;
-  justify-self: start;
+.layer-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
 }
 
 .layer-index {
+  margin: 0;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--text-muted);
-  padding-top: 0.5rem;
 }
 
 .layer-fields label {
   margin-top: 0.25rem;
 }
 
-.layer-fields .input-with-unit {
-  display: flex;
+/* Density and thickness side by side when there is room (phones in portrait stack them). */
+.layer-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0 0.5rem;
+}
+
+.layer-pair input,
+.layer-fields input {
+  width: 100%;
+}
+
+.layer-fields .input-with-unit input {
+  width: auto;
 }
 
 .range-hint {
@@ -689,6 +737,347 @@ progress {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Touch targets: every control is at least 44 × 44 CSS px (2.75rem). */
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-align: left;
+}
+
+.inline-check {
+  min-height: 2.75rem;
+}
+
+.inline-check input,
+.radio input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.advanced summary,
+.chart-data summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.results-header {
+  flex-wrap: wrap;
+}
+
+/* Settings panel */
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.settings-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.settings-toggle {
+  display: none;
+}
+
+.settings-summary {
+  display: none; /* only in the narrow layout, where settings can be hidden */
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Ion element chooser */
+.element-select {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--border);
+  font-weight: 400;
+}
+
+.element-select-symbol {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2rem;
+  padding: 0 0.25rem;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.element-select-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.element-select-action {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.insert-element {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 2.75rem;
+  justify-content: center;
+}
+
+.insert-element-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+/* Periodic-table dialog */
+.picker-dialog {
+  width: min(64rem, calc(100vw - 1rem));
+  max-width: none;
+  max-height: calc(100dvh - 1rem);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.picker-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.picker-inner {
+  padding: 0.75rem 1rem 1rem;
+}
+
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.picker-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.picker-current {
+  margin: 0.25rem 0 0;
+}
+
+.picker-inner input[type='search'] {
+  width: 100%;
+}
+
+.picker-results {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: 0.35rem;
+}
+
+.picker-result {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--border);
+  font-weight: 400;
+}
+
+.picker-result[aria-pressed='true'],
+.ptable-cell.is-selected {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.picker-result-symbol {
+  font-weight: 700;
+  min-width: 1.75rem;
+}
+
+.picker-result-z {
+  margin-left: auto;
+  color: inherit;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.picker-scroll {
+  overflow-x: auto;
+  margin-top: 0.5rem;
+  padding: 4px; /* room for the focus ring */
+}
+
+.ptable {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(2.75rem, 1fr));
+  grid-template-rows: repeat(7, minmax(2.75rem, auto)) 0.5rem repeat(2, minmax(2.75rem, auto));
+  gap: 3px;
+  min-width: calc(18 * 2.75rem + 17 * 3px);
+}
+
+.ptable-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.1rem;
+  min-height: 2.75rem;
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--border);
+  border-radius: 6px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.ptable-cell:hover {
+  border-color: var(--accent);
+}
+
+.ptable-cell.is-dim {
+  opacity: 0.35;
+}
+
+.ptable-z {
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptable-symbol {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ptable-gap-label,
+.ptable-row-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+}
+
+.ptable-row-label {
+  justify-content: flex-end;
+  padding-right: 0.4rem;
+  border: 0;
+}
+
+.ptable-spacer {
+  min-height: 0.5rem;
+}
+
+.run-bar-progress {
+  display: none;
+}
+
+/* Phones and narrow tablets: one column, settings first. */
+@media (max-width: 52rem) {
+  .page {
+    padding: 0.75rem 1rem 6.5rem;
+  }
+
+  .header {
+    align-items: flex-start;
+  }
+
+  .header nav,
+  .tabs {
+    width: 100%;
+  }
+
+  .tabs li {
+    flex: 1;
+  }
+
+  .tabs a {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .settings-toggle {
+    display: inline-block;
+  }
+
+  .inputs.is-collapsed .settings-body {
+    display: none;
+  }
+
+  .settings-summary {
+    display: block;
+  }
+
+  /* Run / Pause / Stop always in reach at the bottom of the screen. */
+  .run-controls {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 14px rgb(0 0 0 / 0.1);
+  }
+
+  .run-controls button {
+    flex: 1;
+  }
+
+  .run-bar-progress {
+    display: block;
+    flex: 0 1 auto;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .chart-plot {
+    height: 15rem;
+  }
+
+  .card {
+    padding: 0.75rem 1rem;
+  }
+
+  .chart {
+    padding: 0.5rem 0.5rem 0.25rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
