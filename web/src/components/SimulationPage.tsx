@@ -3,7 +3,9 @@ import { callEngine } from '../engine/client';
 import type { ElementInfo, MergedResult, SimConfig } from '../engine/protocol';
 import { SimulationRunner, defaultWorkerCount, type RunProgress } from '../engine/runner';
 import { ENERGY_UNITS, formatNumber, toKeV, type EnergyUnitId } from '../units';
+import { ElementInsertButton, ElementSelect } from './ElementPicker';
 import LineChart, { type ChartSeries } from './LineChart';
+import SettingsPanel, { NARROW_QUERY } from './SettingsPanel';
 import TrajectoryView from './TrajectoryView';
 
 interface LayerInput {
@@ -52,6 +54,8 @@ export default function SimulationPage() {
   const [result, setResult] = useState<{ data: MergedResult; config: SimConfig } | null>(null);
   const runner = useRef<SimulationRunner | null>(null);
   const configRef = useRef<SimConfig | null>(null);
+  const resultsRef = useRef<HTMLElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
   const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId() };
 
   useEffect(() => {
@@ -124,6 +128,11 @@ export default function SimulationPage() {
     );
     runner.current = r;
     r.start();
+    // On a phone, make room for the live results: fold the settings and show the results.
+    if (matchMedia(NARROW_QUERY).matches) {
+      setCollapsed(true);
+      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+    }
   }
 
   const view = useMemo(() => {
@@ -197,22 +206,63 @@ export default function SimulationPage() {
 
   return (
     <div className="calculator">
-      <form
-        className="inputs card"
-        aria-label="Simulation settings"
+      <SettingsPanel
+        title="Settings"
+        summary={`${ion?.name ?? 'Ion'}, ${energy} ${energyUnit}, ${angle}° into ${layers.map((l) => `${l.formula.trim() || '?'} ${l.thickness} ${l.unit}`).join(' / ')}; ${Number(ions).toLocaleString()} ions`}
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!running) run();
+          if (!running && !paused) run();
         }}
+        footer={
+          <>
+            {formError && (
+              <p className="error" role="alert">
+                <span aria-hidden="true">⚠ </span>
+                {formError}
+              </p>
+            )}
+            <div className="run-controls" role="group" aria-label="Simulation controls">
+              {progress && (running || paused) && (
+                <span className="run-bar-progress" aria-hidden="true">
+                  {progress.done.toLocaleString()} / {progress.total.toLocaleString()}
+                </span>
+              )}
+              {!running && !paused && <button type="submit">Run simulation</button>}
+              {running && (
+                <button type="button" onClick={() => runner.current?.pause()} disabled={progress?.state !== 'running'}>
+                  Pause
+                </button>
+              )}
+              {paused && (
+                <button type="button" onClick={() => runner.current?.resume()}>
+                  Resume
+                </button>
+              )}
+              {(running || paused) && (
+                <button type="button" className="button-secondary" onClick={() => void runner.current?.stop()}>
+                  Stop
+                </button>
+              )}
+            </div>
+          </>
+        }
       >
         <fieldset disabled={running || paused}>
           <legend>Ion beam</legend>
           <label htmlFor={ids.ion}>Element</label>
-          <select id={ids.ion} value={ionZ} onChange={(e) => { setIonZ(Number(e.target.value)); setIonMass(''); }}>
-            {elements.map((el) => (
-              <option key={el.z} value={el.z}>{el.symbol}: {el.name} ({el.z})</option>
-            ))}
-          </select>
+          <ElementSelect
+            id={ids.ion}
+            label="Ion element"
+            elements={elements}
+            value={ionZ}
+            disabled={running || paused}
+            onChange={(z) => {
+              setIonZ(z);
+              setIonMass('');
+            }}
+          />
           <label htmlFor={ids.mass}>Mass (u)</label>
           <input id={ids.mass} type="number" step="any" min="0" inputMode="decimal" value={ionMass} placeholder={ion ? formatNumber(ion.ionMass) : ''} onChange={(e) => setIonMass(e.target.value)} aria-describedby={`${ids.mass}-h`} />
           <p id={`${ids.mass}-h`} className="hint">Leave blank for the most common isotope.</p>
@@ -235,34 +285,15 @@ export default function SimulationPage() {
           <p className="hint">From the surface down. Use an element or a formula such as SiO2 (compounds need a density).</p>
           <ol className="layer-list">
             {layers.map((l, i) => (
-              <li key={l.id} className="layer-row">
-                <span className="layer-index" aria-hidden="true">{i + 1}</span>
-                <div className="layer-fields">
-                  <label>
-                    Material
-                    <input type="text" value={l.formula} spellCheck={false} autoComplete="off" onChange={(e) => updateLayer(l.id, { formula: e.target.value })} aria-label={`Layer ${i + 1} material`} />
-                  </label>
-                  <label>
-                    Density (g/cm³)
-                    <input type="number" step="any" min="0" inputMode="decimal" value={l.density} placeholder="Default" onChange={(e) => updateLayer(l.id, { density: e.target.value })} aria-label={`Layer ${i + 1} density in grams per cubic centimeter`} />
-                  </label>
-                  <label>
-                    Thickness
-                    <span className="input-with-unit">
-                      <input type="number" step="any" min="0" inputMode="decimal" value={l.thickness} onChange={(e) => updateLayer(l.id, { thickness: e.target.value })} aria-label={`Layer ${i + 1} thickness`} />
-                      <select value={l.unit} onChange={(e) => updateLayer(l.id, { unit: e.target.value as LayerInput['unit'] })} aria-label={`Layer ${i + 1} thickness unit`}>
-                        <option value="nm">nm</option>
-                        <option value="µm">µm</option>
-                      </select>
-                    </span>
-                  </label>
-                </div>
-                {layers.length > 1 && (
-                  <button type="button" className="button-secondary" onClick={() => setLayers((ls) => ls.filter((x) => x.id !== l.id))} aria-label={`Remove layer ${i + 1}`}>
-                    Remove
-                  </button>
-                )}
-              </li>
+              <LayerRow
+                key={l.id}
+                layer={l}
+                index={i}
+                elements={elements}
+                disabled={running || paused}
+                onChange={(patch) => updateLayer(l.id, patch)}
+                onRemove={layers.length > 1 ? () => setLayers((ls) => ls.filter((x) => x.id !== l.id)) : undefined}
+              />
             ))}
           </ol>
           <button type="button" className="button-secondary" onClick={() => setLayers((ls) => [...ls, { id: nextLayerId++, formula: 'Si', density: '', thickness: '100', unit: 'nm' }])}>
@@ -313,33 +344,9 @@ export default function SimulationPage() {
           </details>
         </fieldset>
 
-        {formError && (
-          <p className="error" role="alert">
-            <span aria-hidden="true">⚠ </span>
-            {formError}
-          </p>
-        )}
-        <div className="run-controls">
-          {!running && !paused && <button type="submit">Run simulation</button>}
-          {running && (
-            <button type="button" onClick={() => runner.current?.pause()} disabled={progress?.state !== 'running'}>
-              Pause
-            </button>
-          )}
-          {paused && (
-            <button type="button" onClick={() => runner.current?.resume()}>
-              Resume
-            </button>
-          )}
-          {(running || paused) && (
-            <button type="button" className="button-secondary" onClick={() => void runner.current?.stop()}>
-              Stop
-            </button>
-          )}
-        </div>
-      </form>
+      </SettingsPanel>
 
-      <section className="results" aria-labelledby="sim-results-heading">
+      <section className="results" aria-labelledby="sim-results-heading" ref={resultsRef}>
         <div className="results-header">
           <h2 id="sim-results-heading">Simulation</h2>
           <div className="download-buttons">
@@ -485,6 +492,89 @@ export default function SimulationPage() {
         )}
       </section>
     </div>
+  );
+}
+
+function LayerRow({ layer: l, index: i, elements, disabled, onChange, onRemove }: {
+  layer: LayerInput;
+  index: number;
+  elements: ElementInfo[];
+  disabled: boolean;
+  onChange: (patch: Partial<LayerInput>) => void;
+  onRemove?: () => void;
+}) {
+  const formulaRef = useRef<HTMLInputElement>(null);
+  const id = useId();
+  return (
+    <li className="layer-row">
+      <div className="layer-row-head">
+        <h3 className="layer-index">Layer {i + 1}</h3>
+        {onRemove && (
+          <button type="button" className="button-secondary" onClick={onRemove} aria-label={`Remove layer ${i + 1}`}>
+            Remove
+          </button>
+        )}
+      </div>
+      <div className="layer-fields">
+        <label htmlFor={`${id}-f`}>Material</label>
+        <div className="input-with-unit">
+          <input
+            ref={formulaRef}
+            id={`${id}-f`}
+            type="text"
+            value={l.formula}
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="none"
+            onChange={(e) => onChange({ formula: e.target.value })}
+            aria-label={`Layer ${i + 1} material`}
+          />
+          <ElementInsertButton
+            inputRef={formulaRef}
+            elements={elements}
+            value={l.formula}
+            onValue={(v) => onChange({ formula: v })}
+            disabled={disabled}
+            label={`Insert an element into the layer ${i + 1} material from the periodic table`}
+          />
+        </div>
+        <div className="layer-pair">
+          <div>
+            <label htmlFor={`${id}-d`}>Density (g/cm³)</label>
+            <input
+              id={`${id}-d`}
+              type="number"
+              step="any"
+              min="0"
+              inputMode="decimal"
+              value={l.density}
+              placeholder="Default"
+              onChange={(e) => onChange({ density: e.target.value })}
+              aria-label={`Layer ${i + 1} density in grams per cubic centimeter`}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${id}-t`}>Thickness</label>
+            <div className="input-with-unit">
+              <input
+                id={`${id}-t`}
+                type="number"
+                step="any"
+                min="0"
+                inputMode="decimal"
+                value={l.thickness}
+                onChange={(e) => onChange({ thickness: e.target.value })}
+                aria-label={`Layer ${i + 1} thickness`}
+              />
+              <select value={l.unit} onChange={(e) => onChange({ unit: e.target.value as LayerInput['unit'] })} aria-label={`Layer ${i + 1} thickness unit`}>
+                <option value="nm">nm</option>
+                <option value="µm">µm</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
   );
 }
 
