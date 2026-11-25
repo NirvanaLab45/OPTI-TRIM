@@ -1,0 +1,93 @@
+z,symbol,displacement_ev,displacement_source,surface_binding_ev,surface_binding_source
+1,H,10,common SRIM-era default,2,default for gases and molecular solids
+2,He,25,generic default,2,default for gases and molecular solids
+3,Li,25,generic default,1.63,Kittel cohesive energy
+4,Be,25,generic default,3.32,Kittel cohesive energy
+5,B,25,generic default,5.81,Kittel cohesive energy
+6,C,28,common SRIM-era default,7.37,Kittel cohesive energy
+7,N,28,common SRIM-era default,2,default for gases and molecular solids
+8,O,28,common SRIM-era default,2,default for gases and molecular solids
+9,F,25,generic default,2,default for gases and molecular solids
+10,Ne,25,generic default,2,default for gases and molecular solids
+11,Na,25,generic default,1.113,Kittel cohesive energy
+12,Mg,25,ASTM E521,1.51,Kittel cohesive energy
+13,Al,27,ASTM E521,3.39,Kittel cohesive energy
+14,Si,15,common SRIM-era default,4.63,Kittel cohesive energy
+15,P,25,generic default,3.43,Kittel cohesive energy
+16,S,25,generic default,2.85,Kittel cohesive energy
+17,Cl,25,generic default,2,default for gases and molecular solids
+18,Ar,25,generic default,2,default for gases and molecular solids
+19,K,25,generic default,0.934,Kittel cohesive energy
+20,Ca,25,generic default,1.84,Kittel cohesive energy
+21,Sc,25,generic default,3.9,Kittel cohesive energy
+22,Ti,30,ASTM E521,4.85,Kittel cohesive energy
+23,V,40,ASTM E521,5.31,Kittel cohesive energy
+24,Cr,40,ASTM E521,4.1,Kittel cohesive energy
+25,Mn,40,ASTM E521,2.92,Kittel cohesive energy
+26,Fe,40,ASTM E521,4.28,Kittel cohesive energy
+27,Co,40,ASTM E521,4.39,Kittel cohesive energy
+28,Ni,40,ASTM E521,4.44,Kittel cohesive energy
+29,Cu,30,ASTM E521,3.49,Kittel cohesive energy
+30,Zn,25,generic default,1.35,Kittel cohesive energy
+31,Ga,25,generic default,2.81,Kittel cohesive energy
+32,Ge,15,common SRIM-era default,3.85,Kittel cohesive energy
+33,As,25,generic default,2.96,Kittel cohesive energy
+34,Se,25,generic default,2.46,Kittel cohesive energy
+35,Br,25,generic default,2,default for gases and molecular solids
+36,Kr,25,generic default,2,default for gases and molecular solids
+37,Rb,25,generic default,0.852,Kittel cohesive energy
+38,Sr,25,generic default,1.72,Kittel cohesive energy
+39,Y,25,generic default,4.37,Kittel cohesive energy
+40,Zr,40,ASTM E521,6.25,Kittel cohesive energy
+41,Nb,60,ASTM E521,7.57,Kittel cohesive energy
+42,Mo,60,ASTM E521,6.82,Kittel cohesive energy
+43,Tc,25,generic default,6.85,Kittel cohesive energy
+44,Ru,25,generic default,6.74,Kittel cohesive energy
+45,Rh,25,generic default,5.75,Kittel cohesive energy
+46,Pd,25,generic default,3.89,Kittel cohesive energy
+47,Ag,25,generic default,2.95,Kittel cohesive energy
+48,Cd,25,generic default,1.16,Kittel cohesive energy
+49,In,25,generic default,2.52,Kittel cohesive energy
+50,Sn,25,generic default,3.14,Kittel cohesive energy
+51,Sb,25,generic default,2.75,Kittel cohesive energy
+52,Te,25,generic default,2.19,Kittel cohesive energy
+53,I,25,generic default,1.11,Kittel cohesive energy
+54,Xe,25,generic default,2,default for gases and molecular solids
+55,Cs,25,generic default,0.804,Kittel cohesive energy
+56,Ba,25,generic default,1.9,Kittel cohesive energy
+57,La,25,generic default,4.47,Kittel cohesive energy
+58,Ce,25,generic default,4.32,Kittel cohesive energy
+59,Pr,25,generic default,3.7,Kittel cohesive energy
+60,Nd,25,generic default,3.4,Kittel cohesive energy
+61,Pm,25,generic default,3,estimate (no tabulated value)
+62,Sm,25,generic default,2.14,Kittel cohesive energy
+63,Eu,25,generic default,1.86,Kittel cohesive energy
+64,Gd,25,generic default,4.14,Kittel cohesive energy
+65,Tb,25,generic default,4.05,Kittel cohesive energy
+66,Dy,25,generic default,3.04,Kittel cohesive energy
+67,Ho,25,generic default,3.14,Kittel cohesive energy
+68,Er,25,generic default,3.29,Kittel cohesive energy
+69,Tm,25,generic default,2.42,Kittel cohesive energy
+70,Yb,25,generic default,1.6,Kittel cohesive energy
+71,Lu,25,generic default,4.43,Kittel cohesive energy
+72,Hf,25,generic default,6.44,Kittel cohesive energy
+73,Ta,90,ASTM E521,8.1,Kittel cohesive energy
+74,W,90,ASTM E521,8.9,Kittel cohesive energy
+75,Re,25,generic default,8.03,Kittel cohesive energy
+76,Os,25,generic default,8.17,Kittel cohesive energy
+77,Ir,25,generic default,6.94,Kittel cohesive energy
+78,Pt,25,generic default,5.84,Kittel cohesive energy
+79,Au,25,generic default,3.81,Kittel cohesive energy
+80,Hg,25,generic default,0.67,Kittel cohesive energy
+81,Tl,25,generic default,1.88,Kittel cohesive energy
+82,Pb,25,ASTM E521,2.03,Kittel cohesive energy
+83,Bi,25,generic default,2.18,Kittel cohesive energy
+84,Po,25,generic default,1.5,estimate (no tabulated value)
+85,At,25,generic default,1.5,estimate (no tabulated value)
+86,Rn,25,generic default,2,default for gases and molecular solids
+87,Fr,25,generic default,0.8,estimate (no tabulated value)
+88,Ra,25,generic default,1.66,estimate (no tabulated value)
+89,Ac,25,generic default,4.25,Kittel cohesive energy
+90,Th,25,generic default,6.2,Kittel cohesive energy
+91,Pa,25,generic default,5.8,estimate (no tabulated value)
+92,U,25,generic default,5.55,Kittel cohesive energy

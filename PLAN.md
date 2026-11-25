@@ -58,6 +58,14 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 - Checked: keyboard-only use, labels, phone width, dark mode
 - **Deferred:** range straggling (exact from the Monte Carlo engine, Phase 3)
 
+### Phase 3a — Monte Carlo engine ✅ (2026-11-24)
+- BCA transport through layered amorphous targets: continuous electronic loss, one collision per atomic spacing, random first flight
+- Scattering from the exact ZBL scattering integral, precomputed into a universal table (within 1% of direct quadrature); the magic formula was tried and rejected
+- Quick (NRT/Kinchin–Pease) and full-cascade damage; vacancies, replacements, interstitials; ionization/phonon energy by depth; backscatter, transmission, sputtering (planar surface barrier; recoils move above E_s, count as displaced above E_d)
+- Per-ion random streams: results identical however the run is split
+- Validation (validation/TRANSPORT_REPORT.md): light-ion ranges within 0.1–2% of NIST (7.6% for 10 keV H in Si); exact energy conservation; Ar→Cu sputtering 2.1 atoms/ion
+- **Open:** electronic straggling (depth straggling of fast light ions too small); Si and Au sputter yields look low, so compare with SRIM-2013 runs; variable flight path for speed at high energy
+
 ### Phase 3 — Ion transport engine (features 4, 5)
 - Binary collision approximation: free-flight path, impact parameter, scattering angle (ZBL "magic formula" or quadrature), electronic losses between collisions
 - Multi-layer planar targets; backscatter, transmission, sputtering (planar surface barrier)

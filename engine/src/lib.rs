@@ -1,16 +1,21 @@
-//! OPTI-TRIM physics engine.
+﻿//! OPTI-TRIM physics engine.
 //!
 //! Units used throughout: energy in keV (lab frame) unless named otherwise,
 //! energy per mass `t` in keV/u, masses in u, stopping cross-sections in
-//! eV/(1e15 atoms/cm²) (see [`units`] for conversions).
+//! eV/(1e15 atoms/cmÂ²) (see [`units`] for conversions).
 
 pub mod constants;
+pub mod damage;
 pub mod electronic;
 pub mod elements;
 pub mod isotopes;
 pub mod nuclear;
+pub mod potential;
+pub mod rng;
+pub mod simulation;
 pub mod stopping;
 pub mod table;
+pub mod tally;
 pub mod target;
 pub mod units;
 
@@ -33,8 +38,8 @@ pub fn add(a: f64, b: f64) -> f64 {
 }
 
 /// Stopping of ion `z1` (mass `m1` u; 0 = default mass) at `energy_kev` in the
-/// material `formula` (density g/cm³; 0 = element default).
-/// Returns [electronic, nuclear] in eV/(1e15 atoms/cm²).
+/// material `formula` (density g/cmÂ³; 0 = element default).
+/// Returns [electronic, nuclear] in eV/(1e15 atoms/cmÂ²).
 #[wasm_bindgen(js_name = stoppingPower)]
 pub fn stopping_power_js(
     z1: u32,
@@ -46,7 +51,7 @@ pub fn stopping_power_js(
     let m1 = if m1 > 0.0 {
         m1
     } else {
-        stopping::default_ion_mass(z1).ok_or_else(|| JsError::new("Ion Z must be 1–92."))?
+        stopping::default_ion_mass(z1).ok_or_else(|| JsError::new("Ion Z must be 1â€“92."))?
     };
     let density = (density > 0.0).then_some(density);
     let material = target::Material::from_formula(formula, density).map_err(|e| JsError::new(&e.0))?;
@@ -75,7 +80,7 @@ pub fn element_table_js() -> String {
     format!("[{}]", items.join(","))
 }
 
-/// A stopping/range table for the UI. Stopping in eV/(1e15 atoms/cm²), lengths in cm.
+/// A stopping/range table for the UI. Stopping in eV/(1e15 atoms/cmÂ²), lengths in cm.
 #[wasm_bindgen]
 pub struct JsStoppingTable(table::StoppingTable);
 
@@ -146,6 +151,43 @@ pub fn stopping_table_js(
         .map_err(|e| JsError::new(&e.0))
 }
 
+/// A Monte Carlo simulation, created once per worker from a JSON config
+/// (see `simulation::SimConfig`).
+#[wasm_bindgen]
+pub struct JsSimulation(simulation::Simulation);
+
+#[wasm_bindgen]
+impl JsSimulation {
+    #[wasm_bindgen(constructor)]
+    pub fn new(config_json: &str) -> Result<JsSimulation, JsError> {
+        let cfg: simulation::SimConfig =
+            serde_json::from_str(config_json).map_err(|e| JsError::new(&format!("Invalid simulation settings: {e}")))?;
+        simulation::Simulation::new(cfg).map(JsSimulation).map_err(|e| JsError::new(&e.0))
+    }
+
+    /// Runs ions `start .. start + count`; returns the batch tally as JSON.
+    #[wasm_bindgen(js_name = runIons)]
+    pub fn run_ions(&self, start: f64, count: u32) -> String {
+        serde_json::to_string(&self.0.run(start as u64, count as u64)).unwrap()
+    }
+}
+
+/// Merges tally JSON strings; returns {"tally": ..., "summary": ...} as JSON.
+#[wasm_bindgen(js_name = mergeTallies)]
+pub fn merge_tallies_js(tallies: Vec<String>) -> Result<String, JsError> {
+    let mut merged = tally::Tally::default();
+    for json in &tallies {
+        let t: tally::Tally = serde_json::from_str(json).map_err(|e| JsError::new(&format!("Invalid tally: {e}")))?;
+        merged.merge(&t);
+    }
+    let summary = merged.summary();
+    Ok(format!(
+        r#"{{"tally":{},"summary":{}}}"#,
+        serde_json::to_string(&merged).unwrap(),
+        serde_json::to_string(&summary).unwrap()
+    ))
+}
+
 /// Atom fractions of a formula as [Z, fraction, Z, fraction, ...]; throws a
 /// readable error for an invalid formula. Used for live input feedback.
 #[wasm_bindgen(js_name = parseFormula)]
@@ -170,3 +212,4 @@ mod tests {
         assert_eq!(add(-1.5, 0.5), -1.0);
     }
 }
+
