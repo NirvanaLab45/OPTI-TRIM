@@ -77,6 +77,7 @@ export interface Tally {
   backscattered: number;
   transmitted: number;
   rangeHist: number[];
+  /** (energy in eV, angle from the exit surface normal in degrees), up to 4,000 each. */
   backscatterSamples: [number, number][];
   transmitSamples: [number, number][];
   vacancies: number[][];

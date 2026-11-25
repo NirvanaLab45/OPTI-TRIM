@@ -1088,11 +1088,13 @@ progress {
 }
 
 /* dpa panel */
-.dpa-panel {
+.dpa-panel,
+.leaving-panel {
   margin-bottom: 1rem;
 }
 
-.dpa-panel h3 {
+.dpa-panel h3,
+.leaving-panel h3 {
   margin: 0 0 0.5rem;
   font-size: 1.1rem;
 }
@@ -1106,7 +1108,8 @@ progress {
   width: 100%;
 }
 
-.dpa-panel .tiles {
+.dpa-panel .tiles,
+.leaving-panel .tiles {
   margin-bottom: 0.75rem;
 }
 

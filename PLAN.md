@@ -91,6 +91,13 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 - CSV/JSON/PNG/SVG export; TRIM.IN import/export; SRIM-style output files
 - **Done when:** every SRIM output file has an equivalent view and export
 
+### Phase 5 progress (2026-11-24)
+- ✅ dpa: NRT-dpa and arc-dpa (Nordlund et al. 2018; Fe, Ni, Cu, Pd, Pt, W) from primary knock-on atoms with the Lindhard damage energy, in either damage mode; fluence input, peak tiles, dpa-by-depth chart and CSV columns. N 50 keV → Fe at 1e15 ions/cm²: peak 0.32 NRT-dpa, 0.17 arc-dpa
+- ✅ TRIM.IN import and export (SRIM layout, Windows-1252, CRLF), including per-element displacement/surface energies and lattice binding; unsupported options are reported as warnings. Checked on a real SRIM-2013 TRIM.IN (N 90 keV → Sm2Fe17)
+- ✅ SRIM-format output files as one ZIP: TDATA, RANGE, VACANCY, IONIZ, PHONON and (full cascade) NOVAC, in SRIM's per-Å-per-ion units; unit test checks them against the tally
+- ✅ Ions leaving the target: energy and exit-angle spectra of backscattered and transmitted ions (% of incident ions per keV / per degree), with counts and means
+- Open: E2RECOIL, LATERAL, and per-ion BACKSCAT/TRANSMIT/SPUTTER lists (the tally keeps only energy and angle, not position or direction cosines); 3D cascade view; PNG/SVG chart export
+
 ### Phase 6 — Accessibility, help, release (features 1, 9, 10)
 - Accessibility audit (keyboard, screen reader, contrast, colour-blind palettes, text scaling)
 - "?" help everywhere, guided presets, plain-language summaries

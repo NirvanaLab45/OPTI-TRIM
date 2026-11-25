@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
 import type { ElementInfo, ElementOverride, MergedResult, SimConfig } from '../engine/protocol';
 import { SimulationRunner, defaultWorkerCount, type RunProgress } from '../engine/runner';
-import { ENERGY_UNITS, formatNumber, toKeV, type EnergyUnitId } from '../units';
+import { ENERGY_UNITS, formatEnergy, formatNumber, toKeV, type EnergyUnitId } from '../units';
 import { ElementInsertButton, ElementSelect } from './ElementPicker';
 import LineChart, { type ChartSeries } from './LineChart';
 import SettingsPanel, { NARROW_QUERY } from './SettingsPanel';
@@ -65,7 +65,7 @@ export default function SimulationPage() {
   const configRef = useRef<SimConfig | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId() };
+  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId() };
 
   useEffect(() => {
     callEngine('elementTable').then(setElements).catch((e: Error) => setFormError(e.message));
@@ -266,6 +266,54 @@ export default function SimulationPage() {
     if (arc) series.push({ key: 'arc', label: 'arc-dpa', colorVar: '--series-2', dash: '6 4', values: arc.slice(0, view.shown) });
     return { nrt, arc, peakNrt: peak(nrt), peakArc: arc ? peak(arc) : null, series };
   }, [view, fluenceOk, fluenceValue]);
+
+  // Energy and angle spectra of ions that leave the target. The engine keeps up to
+  // 4,000 (energy, angle) samples per direction; each histogram is scaled by the full
+  // count, so it reads as % of all incident ions per keV (or per degree).
+  const leaving = useMemo(() => {
+    if (!result) return null;
+    const { tally } = result.data;
+    const n = Math.max(1, tally.ions);
+    const groups = [
+      { key: 'back', label: 'Backscattered', colorVar: '--series-1', samples: tally.backscatterSamples, count: tally.backscattered },
+      { key: 'trans', label: 'Transmitted', colorVar: '--series-2', dash: '6 4', samples: tally.transmitSamples, count: tally.transmitted },
+    ].filter((g) => g.count > 0 && g.samples.length > 0);
+    if (groups.length === 0) return null;
+    const e0 = result.config.energyKeV;
+    const useMeV = e0 >= 10000;
+    const eBins = 40;
+    const eWidth = e0 / eBins;
+    const aBins = 45;
+    const aWidth = 90 / aBins;
+    const hist = (values: number[], bins: number, width: number, scale: number) => {
+      const h = new Array<number>(bins).fill(0);
+      for (const v of values) h[Math.min(bins - 1, Math.max(0, Math.floor(v / width)))] += 1;
+      return h.map((c) => (c * scale) / width);
+    };
+    const energySeries: ChartSeries[] = [];
+    const angleSeries: ChartSeries[] = [];
+    const stats = groups.map((g) => {
+      // % of all ions represented by one sample.
+      const scale = (100 * g.count) / n / g.samples.length;
+      const energies = g.samples.map((s) => s[0] / 1000); // samples are in eV
+      const angles = g.samples.map((s) => s[1]);
+      const { samples, count, ...series } = g;
+      energySeries.push({ ...series, values: hist(energies, eBins, eWidth, scale).map((v) => (useMeV ? v * 1000 : v)) });
+      angleSeries.push({ ...series, values: hist(angles, aBins, aWidth, scale) });
+      const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+      return { label: g.label, meanEnergy: mean(energies), meanAngle: mean(angles), sampled: samples.length, count };
+    });
+    const eUnit = useMeV ? 'MeV' : 'keV';
+    return {
+      energyX: Array.from({ length: eBins }, (_, i) => ((i + 0.5) * eWidth) / (useMeV ? 1000 : 1)),
+      angleX: Array.from({ length: aBins }, (_, i) => (i + 0.5) * aWidth),
+      eUnit,
+      energySeries,
+      angleSeries,
+      stats,
+      capped: stats.some((s) => s.sampled < s.count),
+    };
+  }, [result]);
 
   function download(name: string, text: string, type: string) {
     const blob = new Blob([type.startsWith('text/csv') ? '﻿' + text : text], { type });
@@ -731,6 +779,56 @@ export default function SimulationPage() {
                 stale={running}
               />
             </div>
+
+            {leaving && (
+              <section className="card leaving-panel" aria-labelledby={ids.leavingHeading}>
+                <h3 id={ids.leavingHeading}>Ions leaving the target</h3>
+                <dl className="tiles">
+                  {leaving.stats.map((s) => (
+                    <div className="tile" key={s.label}>
+                      <dt>{s.label}</dt>
+                      <dd>{s.count.toLocaleString()} ions</dd>
+                      <dd className="tile-sub">
+                        mean {formatEnergy(s.meanEnergy)} · mean angle {formatNumber(s.meanAngle)}° from the normal
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="charts">
+                  <LineChart
+                    title={`Energy on leaving (% of ions per ${leaving.eUnit})`}
+                    description="Energy spectrum of ions that leave through the front surface (backscattered) or the back surface (transmitted), as a percentage of all incident ions."
+                    x={leaving.energyX}
+                    xLabel={`Energy (${leaving.eUnit})`}
+                    formatX={formatNumber}
+                    yLabel={`% per ${leaving.eUnit}`}
+                    series={leaving.energySeries}
+                    xScale="linear"
+                    yScale="linear"
+                    dataTable
+                    stale={running}
+                  />
+                  <LineChart
+                    title="Exit angle (% of ions per degree)"
+                    description="Angle between each leaving ion's direction and the surface normal it leaves through, as a percentage of all incident ions per degree."
+                    x={leaving.angleX}
+                    xLabel="Angle from surface normal (°)"
+                    formatX={formatNumber}
+                    yLabel="% per degree"
+                    series={leaving.angleSeries}
+                    xScale="linear"
+                    yScale="linear"
+                    dataTable
+                    stale={running}
+                  />
+                </div>
+                <p className="hint">
+                  Angles are measured from the normal of the surface the ion leaves through (0° = straight out).
+                  {leaving.capped && ' Shapes come from the first 4,000 ions in each group; heights are scaled to the full count.'}
+                </p>
+              </section>
+            )}
+
             <p className="hint">
               Statistics from {view.tally.ions.toLocaleString()} ions. Energy is conserved to within {formatNumber(Math.abs(view.summary.energyBalanceError) * 100)}%.
               Not yet modeled: electronic energy-loss straggling (depth straggling of fast light ions is underestimated) and crystal channeling.
