@@ -29,6 +29,37 @@ fn proton_range_in_silicon_matches_nist() {
 }
 
 #[test]
+fn nitrogen_in_sm2fe17_matches_srim() {
+    // SRIM-2013 (validation/srim/cases.json): N 20 keV, 7°, Sm2Fe17 7.9 g/cm³ → 28.2 nm, 148 vacancies/ion.
+    use opti_trim_engine::simulation::ElementOverride;
+    let cfg = SimConfig {
+        ion_z: 7,
+        ion_mass: Some(14.003),
+        energy_kev: 20.0,
+        angle_deg: 7.0,
+        layers: vec![LayerConfig {
+            name: String::new(),
+            thickness_nm: 500.0,
+            formula: "Sm2Fe17".into(),
+            density: Some(7.9),
+            overrides: vec![
+                ElementOverride { z: 62, displacement_ev: Some(25.0), surface_binding_ev: Some(2.16) },
+                ElementOverride { z: 26, displacement_ev: Some(25.0), surface_binding_ev: Some(4.34) },
+            ],
+        }],
+        mode: DamageMode::Quick,
+        seed: 2013,
+        depth_bins: 50,
+        trajectories: 0,
+        lattice_binding_ev: 3.0,
+        ion_cutoff_ev: 5.0,
+    };
+    let s = Simulation::new(cfg).unwrap().run(0, 2000).summary();
+    assert!((s.mean_depth_nm / 28.215 - 1.0).abs() < 0.05, "range {:.2} nm", s.mean_depth_nm);
+    assert!((s.vacancies_per_ion / 148.12 - 1.0).abs() < 0.05, "vacancies {:.1}", s.vacancies_per_ion);
+}
+
+#[test]
 fn argon_sputters_copper() {
     // Recorded 2.12 atoms/ion (2000 ions); experiments give roughly 2–3.
     let s = run(18, 1.0, "Cu", 20.0, DamageMode::Full, 400);

@@ -1,0 +1,53 @@
+{
+  "source": "SRIM-2013.00 runs by the project author (TDATA.txt and RANGE.txt headline results). Only the summary numbers are recorded here.",
+  "cases": [
+    {
+      "name": "N 10 keV into Sm2Fe17",
+      "ionZ": 7, "ionMass": 14.003, "energyKeV": 10, "angleDeg": 7,
+      "formula": "Sm2Fe17", "density": 7.9, "thicknessNm": 500,
+      "binding": [{ "z": 62, "ed": 25, "es": 2.16 }, { "z": 26, "ed": 25, "es": 4.34 }],
+      "latticeBindingEv": 3, "mode": "quick",
+      "srim": { "ions": 2000, "rangeA": 153.98, "straggleA": 82.773, "radialRangeA": 127.1, "radialStraggleA": 66.79, "backscattered": 241, "transmitted": 0, "vacanciesPerIon": 82.888 }
+    },
+    {
+      "name": "N 20 keV into Sm2Fe17",
+      "ionZ": 7, "ionMass": 14.003, "energyKeV": 20, "angleDeg": 7,
+      "formula": "Sm2Fe17", "density": 7.9, "thicknessNm": 500,
+      "binding": [{ "z": 62, "ed": 25, "es": 2.16 }, { "z": 26, "ed": 25, "es": 4.34 }],
+      "latticeBindingEv": 3, "mode": "quick",
+      "srim": { "ions": 2000, "rangeA": 282.15, "straggleA": 146.13, "radialRangeA": 216.4, "radialStraggleA": 111.5, "backscattered": 178, "transmitted": 0, "vacanciesPerIon": 148.12 }
+    },
+    {
+      "name": "N 30 keV into Sm2Fe17",
+      "ionZ": 7, "ionMass": 14.003, "energyKeV": 30, "angleDeg": 7,
+      "formula": "Sm2Fe17", "density": 7.9, "thicknessNm": 500,
+      "binding": [{ "z": 62, "ed": 25, "es": 2.16 }, { "z": 26, "ed": 25, "es": 4.34 }],
+      "latticeBindingEv": 3, "mode": "quick",
+      "srim": { "ions": 2000, "rangeA": 400.11, "straggleA": 198.36, "radialRangeA": 295.2, "radialStraggleA": 146.7, "backscattered": 157, "transmitted": 0, "vacanciesPerIon": 205.38 }
+    },
+    {
+      "name": "N 40 keV into Sm2Fe17",
+      "ionZ": 7, "ionMass": 14.003, "energyKeV": 40, "angleDeg": 7,
+      "formula": "Sm2Fe17", "density": 7.9, "thicknessNm": 500,
+      "binding": [{ "z": 62, "ed": 25, "es": 2.16 }, { "z": 26, "ed": 25, "es": 4.34 }],
+      "latticeBindingEv": 3, "mode": "quick",
+      "srim": { "ions": 2000, "rangeA": 519.39, "straggleA": 250.21, "radialRangeA": 373.6, "radialStraggleA": 189.0, "backscattered": 127, "transmitted": 0, "vacanciesPerIon": 253.78 }
+    },
+    {
+      "name": "N 50 keV into Sm2Fe17",
+      "ionZ": 7, "ionMass": 14.003, "energyKeV": 50, "angleDeg": 7,
+      "formula": "Sm2Fe17", "density": 7.9, "thicknessNm": 500,
+      "binding": [{ "z": 62, "ed": 25, "es": 2.16 }, { "z": 26, "ed": 25, "es": 4.34 }],
+      "latticeBindingEv": 3, "mode": "quick",
+      "srim": { "ions": 2000, "rangeA": 645.76, "straggleA": 297.61, "radialRangeA": 448.2, "radialStraggleA": 217.9, "backscattered": 98, "transmitted": 0, "vacanciesPerIon": 297.54 }
+    },
+    {
+      "name": "N 50 keV into Fe",
+      "ionZ": 7, "ionMass": 14.003, "energyKeV": 50, "angleDeg": 7,
+      "formula": "Fe", "density": 7.865, "thicknessNm": 200,
+      "binding": [{ "z": 26, "ed": 25, "es": 4.34 }],
+      "latticeBindingEv": 3, "mode": "quick",
+      "srim": { "ions": 5000, "rangeA": 596.67, "straggleA": 262.17, "radialRangeA": 393.5, "radialStraggleA": 194.3, "backscattered": 238, "transmitted": 0, "vacanciesPerIon": 303.52 }
+    }
+  ]
+}
