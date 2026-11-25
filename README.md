@@ -2,7 +2,7 @@
 
 An open, accessible simulator for the stopping and range of ions in matter. It runs in any modern web browser, with a physics engine written in Rust and compiled to WebAssembly.
 
-> Status: Phase 1 (stopping powers) done. The engine computes electronic and nuclear stopping for any ion in any element or compound, validated against NIST ([validation/REPORT.md](validation/REPORT.md)). No calculator screen yet; that's Phase 2. See [PLAN.md](PLAN.md) for the roadmap.
+> Status: Phase 2 done. The **Stopping & Range calculator** works: pick any ion and any element or compound to get stopping powers, path length and projected range as charts and a table, with CSV export. Validated against NIST ([validation/REPORT.md](validation/REPORT.md)). See [PLAN.md](PLAN.md) for the roadmap.
 
 ## Project layout
 

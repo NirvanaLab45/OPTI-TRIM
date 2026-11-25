@@ -2,8 +2,15 @@
  * Web Worker that hosts the WebAssembly engine, so long calculations never
  * freeze the page. Later phases will run one of these per CPU core.
  */
-import init, { add, engineVersion, stoppingPower } from '../engine-pkg/engine';
-import type { EngineMethods, EngineRequest, EngineResponse, Method } from './protocol';
+import init, {
+  add,
+  elementTable,
+  engineVersion,
+  parseFormula,
+  stoppingPower,
+  stoppingTable,
+} from '../engine-pkg/engine';
+import type { ElementInfo, EngineMethods, EngineRequest, EngineResponse, Method } from './protocol';
 
 type Handlers = {
   [M in Method]: (...args: EngineMethods[M]['args']) => EngineMethods[M]['result'];
@@ -12,9 +19,30 @@ type Handlers = {
 const handlers: Handlers = {
   version: () => engineVersion(),
   add: (a, b) => add(a, b),
+  elementTable: () => JSON.parse(elementTable()) as ElementInfo[],
+  parseFormula: (formula) => Array.from(parseFormula(formula)),
   stoppingPower: (z1, m1, formula, density, e) => {
     const [electronic, nuclear] = stoppingPower(z1, m1, formula, density, e);
     return [electronic, nuclear];
+  },
+  stoppingTable: (z1, m1, formula, density, eMin, eMax) => {
+    const t = stoppingTable(z1, m1, formula, density, eMin, eMax);
+    try {
+      return {
+        ionMass: t.ionMass,
+        density: t.density,
+        atomsPerCm3: t.atomsPerCm3,
+        meanMass: t.meanMass,
+        energies: Array.from(t.energies),
+        electronic: Array.from(t.electronic),
+        nuclear: Array.from(t.nuclear),
+        pathLength: Array.from(t.pathLength),
+        projectedRange: Array.from(t.projectedRange),
+        notes: t.notes,
+      };
+    } finally {
+      t.free();
+    }
   },
 };
 

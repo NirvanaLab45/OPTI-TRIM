@@ -7,8 +7,10 @@
 pub mod constants;
 pub mod electronic;
 pub mod elements;
+pub mod isotopes;
 pub mod nuclear;
 pub mod stopping;
+pub mod table;
 pub mod target;
 pub mod units;
 
@@ -50,6 +52,107 @@ pub fn stopping_power_js(
     let material = target::Material::from_formula(formula, density).map_err(|e| JsError::new(&e.0))?;
     let s = stopping::stopping_in_material(z1, m1, &material, energy_kev).map_err(|e| JsError::new(&e.0))?;
     Ok(vec![s.electronic, s.nuclear])
+}
+
+/// Element data for the UI, as a JSON array of
+/// {z, symbol, name, mass, density, ionMass}.
+#[wasm_bindgen(js_name = elementTable)]
+pub fn element_table_js() -> String {
+    let items: Vec<String> = elements::all()
+        .iter()
+        .map(|e| {
+            format!(
+                r#"{{"z":{},"symbol":"{}","name":"{}","mass":{},"density":{},"ionMass":{}}}"#,
+                e.z,
+                e.symbol,
+                e.name,
+                e.mass_amu,
+                e.density_g_cm3,
+                isotopes::default_ion_mass(e.z).unwrap()
+            )
+        })
+        .collect();
+    format!("[{}]", items.join(","))
+}
+
+/// A stopping/range table for the UI. Stopping in eV/(1e15 atoms/cm²), lengths in cm.
+#[wasm_bindgen]
+pub struct JsStoppingTable(table::StoppingTable);
+
+#[wasm_bindgen]
+impl JsStoppingTable {
+    #[wasm_bindgen(getter, js_name = ionMass)]
+    pub fn ion_mass(&self) -> f64 {
+        self.0.ion_mass_amu
+    }
+    #[wasm_bindgen(getter)]
+    pub fn density(&self) -> f64 {
+        self.0.density_g_cm3
+    }
+    #[wasm_bindgen(getter, js_name = atomsPerCm3)]
+    pub fn atoms_per_cm3(&self) -> f64 {
+        self.0.atoms_per_cm3
+    }
+    #[wasm_bindgen(getter, js_name = meanMass)]
+    pub fn mean_mass(&self) -> f64 {
+        self.0.mean_mass_amu
+    }
+    #[wasm_bindgen(getter)]
+    pub fn energies(&self) -> Vec<f64> {
+        self.0.rows.iter().map(|r| r.energy_kev).collect()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn electronic(&self) -> Vec<f64> {
+        self.0.rows.iter().map(|r| r.electronic).collect()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn nuclear(&self) -> Vec<f64> {
+        self.0.rows.iter().map(|r| r.nuclear).collect()
+    }
+    #[wasm_bindgen(getter, js_name = pathLength)]
+    pub fn path_length(&self) -> Vec<f64> {
+        self.0.rows.iter().map(|r| r.path_length_cm).collect()
+    }
+    #[wasm_bindgen(getter, js_name = projectedRange)]
+    pub fn projected_range(&self) -> Vec<f64> {
+        self.0.rows.iter().map(|r| r.projected_range_cm).collect()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn notes(&self) -> Vec<String> {
+        self.0.notes.clone()
+    }
+}
+
+/// Builds a stopping/range table. `m1` 0 = default isotope mass; `density` 0 =
+/// element default (required for compounds).
+#[wasm_bindgen(js_name = stoppingTable)]
+pub fn stopping_table_js(
+    z1: u32,
+    m1: f64,
+    formula: &str,
+    density: f64,
+    e_min_kev: f64,
+    e_max_kev: f64,
+) -> Result<JsStoppingTable, JsError> {
+    let m1 = if m1 > 0.0 {
+        m1
+    } else {
+        stopping::default_ion_mass(z1).ok_or_else(|| JsError::new("Choose an ion from H (1) to U (92)."))?
+    };
+    let density = (density > 0.0).then_some(density);
+    let material = target::Material::from_formula(formula, density).map_err(|e| JsError::new(&e.0))?;
+    table::compute_table(z1, m1, &material, e_min_kev, e_max_kev)
+        .map(JsStoppingTable)
+        .map_err(|e| JsError::new(&e.0))
+}
+
+/// Atom fractions of a formula as [Z, fraction, Z, fraction, ...]; throws a
+/// readable error for an invalid formula. Used for live input feedback.
+#[wasm_bindgen(js_name = parseFormula)]
+pub fn parse_formula_js(formula: &str) -> Result<Vec<f64>, JsError> {
+    let counts = target::parse_formula(formula).map_err(|e| JsError::new(&e.0))?;
+    let total: f64 = counts.iter().map(|(_, n)| n).sum();
+    Ok(counts.iter().flat_map(|&(z, n)| [z as f64, n / total]).collect())
 }
 
 #[cfg(test)]

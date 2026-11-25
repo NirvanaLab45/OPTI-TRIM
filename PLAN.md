@@ -51,10 +51,12 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 - Gas vs solid phase handling; density effect above ~500 MeV/u
 - Displacement, lattice and surface binding energies (needed by Phase 3)
 
-### Phase 2 — Stopping / range calculator (feature 2)
-- Range, projected range and straggling vs energy
-- Table + interactive plot UI, unit switching, CSV export
-- **Done when:** a user can pick an ion and target and get a table/plot equivalent to SRIM's "Stopping/Range Tables"
+### Phase 2 — Stopping / range calculator (feature 2) ✅ (2026-11-24)
+- Path length (CSDA) and projected range (first-order small-angle theory); both validated against NIST (median 2–3% error)
+- Default ion mass = most abundant isotope (NIST isotopic compositions)
+- Calculator UI: ion/target/energy inputs with live validation, common-materials presets, log–log charts with crosshair, tooltip and keyboard reading, full table, 7 stopping units and 8 range units, CSV export, accuracy notes per calculation
+- Checked: keyboard-only use, labels, phone width, dark mode
+- **Deferred:** range straggling (exact from the Monte Carlo engine, Phase 3)
 
 ### Phase 3 — Ion transport engine (features 4, 5)
 - Binary collision approximation: free-flight path, impact parameter, scattering angle (ZBL "magic formula" or quadrature), electronic losses between collisions

@@ -15,6 +15,10 @@ Cells show **RMS error / worst error**, in percent, per energy band.
 | Alpha particles in elements: leave-one-out prediction | 25 | 11.4 | 161.9 / 28.7 / 3.8 |
 | Protons in compounds (Bragg's rule) | 6 | 9.5 | 29.2 / 15.9 / 3.2 |
 | Alpha particles in compounds (Bragg's rule) | 6 | 9.5 | 19.4 / 14.4 / 3.2 |
+| Path-length (CSDA) range, protons | 31 | 2.5 | 15.7 / 15.0 / 3.8 |
+| Projected range, protons | 31 | 3.2 | 10.7 / 13.7 / 3.7 |
+| Path-length (CSDA) range, alpha particles | 31 | 2.1 | 18.2 / 13.7 / 3.4 |
+| Projected range, alpha particles | 31 | 1.7 | 16.1 / 13.0 / 3.4 |
 | Nuclear stopping, protons | 25 | 7.9 | 19.7 / 0.0 / 0.0 |
 | Nuclear stopping, alpha particles | 25 | 2.8 | 4.4 / 5.3 / 0.0 |
 
@@ -171,6 +175,158 @@ Independent: compound stopping built from element stopping by Bragg's additivity
 | Polyethylene (CH2) | 6.4 / 16.9 | 2.6 / 4.1 | 0.6 / 0.9 | 3.7 / 16.9 |
 | Silicon Dioxide (SiO2) | 19.4 / 23.7 | 14.4 / 24.0 | 2.4 / 3.5 | 12.8 / 24.0 |
 | Water, Liquid (H2O) | 14.7 / 17.9 | 10.4 / 14.4 | 1.5 / 2.7 | 9.5 / 17.9 |
+
+## Path-length (CSDA) range, protons
+
+Path length (integral of 1/S) vs NIST CSDA range. Mostly inherits the stopping-power errors, accumulated from low energy upward. Elements and compounds.
+
+| Material | Low (< 25 keV/u) | Peak (25 keV/u – 1 MeV/u) | High (1 – 500 MeV/u) | All energies |
+|---|---|---|---|---|
+| Hydrogen (H) | 8.6 / 20.3 | 1.2 / 3.2 | 0.3 / 0.6 | 3.6 / 20.3 |
+| Helium (He) | 7.1 / 16.5 | 1.3 / 3.1 | 0.6 / 1.3 | 3.0 / 16.5 |
+| Beryllium (Be) | 8.4 / 19.0 | 1.1 / 2.6 | 0.1 / 0.2 | 3.4 / 19.0 |
+| Carbon (C) | 2.6 / 4.7 | 0.6 / 1.7 | 0.1 / 0.4 | 1.1 / 4.7 |
+| Nitrogen (N) | 6.3 / 13.9 | 1.1 / 2.8 | 0.4 / 0.7 | 2.6 / 13.9 |
+| Oxygen (O) | 6.2 / 13.8 | 1.2 / 2.9 | 0.3 / 0.6 | 2.6 / 13.8 |
+| Neon (Ne) | 6.6 / 14.7 | 1.3 / 3.0 | 0.3 / 0.6 | 2.8 / 14.7 |
+| Aluminum (Al) | 7.3 / 15.5 | 1.7 / 2.7 | 0.8 / 1.5 | 3.2 / 15.5 |
+| Silicon (Si) | 5.9 / 12.8 | 1.0 / 2.4 | 0.8 / 1.3 | 2.5 / 12.8 |
+| Argon (Ar) | 4.3 / 9.4 | 0.8 / 2.1 | 1.0 / 1.5 | 1.9 / 9.4 |
+| Titanium (Ti) | 3.9 / 8.5 | 0.8 / 2.0 | 0.8 / 1.2 | 1.7 / 8.5 |
+| Iron (Fe) | 3.4 / 7.7 | 0.9 / 2.0 | 0.8 / 1.3 | 1.6 / 7.7 |
+| Copper (Cu) | 10.8 / 21.9 | 3.0 / 4.9 | 1.7 / 2.9 | 4.8 / 21.9 |
+| Germanium (Ge) | 4.3 / 9.1 | 1.8 / 3.2 | 1.9 / 3.3 | 2.5 / 9.1 |
+| Krypton (Kr) | 2.9 / 6.8 | 1.6 / 2.8 | 2.5 / 3.5 | 2.3 / 6.8 |
+| Molybdenum (Mo) | 1.8 / 4.2 | 0.6 / 1.4 | 2.4 / 3.8 | 1.9 / 4.2 |
+| Silver (Ag) | 0.8 / 1.4 | 1.6 / 2.7 | 2.1 / 3.6 | 1.8 / 3.6 |
+| Tin (Sn) | 1.4 / 3.6 | 0.6 / 1.1 | 2.8 / 4.0 | 2.1 / 4.0 |
+| Xenon (Xe) | 1.2 / 2.9 | 0.6 / 1.1 | 2.8 / 4.0 | 2.1 / 4.0 |
+| Gadolinium (Gd) | 1.1 / 2.8 | 0.6 / 1.0 | 2.3 / 3.3 | 1.7 / 3.3 |
+| Tungsten (W) | 0.6 / 1.2 | 0.7 / 1.3 | 3.8 / 5.2 | 2.7 / 5.2 |
+| Platinum (Pt) | 0.6 / 1.8 | 0.4 / 0.8 | 2.6 / 3.6 | 1.8 / 3.6 |
+| Gold (Au) | 1.4 / 2.2 | 0.6 / 0.9 | 2.6 / 3.8 | 2.0 / 3.8 |
+| Lead (Pb) | 0.7 / 1.8 | 0.5 / 0.8 | 2.4 / 3.3 | 1.7 / 3.3 |
+| Uranium (U) | 0.8 / 2.2 | 0.9 / 1.9 | 3.0 / 4.0 | 2.2 / 4.0 |
+| Aluminum Oxide (Al2O3) | 15.7 / 19.2 | 15.0 / 19.9 | 3.5 / 5.8 | 11.1 / 19.9 |
+| Kapton Polyimide Film (C22H10N2O5) | 4.4 / 9.3 | 0.7 / 2.2 | 0.5 / 0.8 | 1.9 / 9.3 |
+| Lithium Fluoride (LiF) | 6.4 / 8.8 | 7.0 / 9.6 | 1.3 / 1.8 | 4.9 / 9.6 |
+| Polyethylene (CH2) | 9.9 / 11.3 | 7.4 / 11.1 | 0.4 / 0.9 | 5.9 / 11.3 |
+| Silicon Dioxide (SiO2) | 9.8 / 12.6 | 9.7 / 13.4 | 2.5 / 3.9 | 7.1 / 13.4 |
+| Water, Liquid (H2O) | 14.0 / 17.7 | 14.7 / 18.5 | 2.0 / 4.0 | 10.4 / 18.5 |
+
+## Projected range, protons
+
+Independent: projected range from first-order small-angle scattering theory vs NIST's projected range (from transport calculations). Elements and compounds.
+
+| Material | Low (< 25 keV/u) | Peak (25 keV/u – 1 MeV/u) | High (1 – 500 MeV/u) | All energies |
+|---|---|---|---|---|
+| Hydrogen (H) | 8.8 / 20.3 | 1.3 / 3.3 | 0.3 / 0.6 | 3.6 / 20.3 |
+| Helium (He) | 8.9 / 19.5 | 1.6 / 3.7 | 0.6 / 1.3 | 3.7 / 19.5 |
+| Beryllium (Be) | 9.0 / 19.7 | 1.2 / 2.8 | 0.1 / 0.2 | 3.7 / 19.7 |
+| Carbon (C) | 8.0 / 14.5 | 1.3 / 3.6 | 0.1 / 0.4 | 3.3 / 14.5 |
+| Nitrogen (N) | 8.4 / 17.2 | 1.5 / 3.7 | 0.4 / 0.7 | 3.5 / 17.2 |
+| Oxygen (O) | 8.6 / 17.3 | 1.7 / 4.0 | 0.3 / 0.6 | 3.6 / 17.3 |
+| Neon (Ne) | 9.1 / 17.6 | 1.8 / 4.4 | 0.3 / 0.7 | 3.8 / 17.6 |
+| Aluminum (Al) | 7.6 / 15.3 | 1.8 / 2.8 | 0.8 / 1.5 | 3.3 / 15.3 |
+| Silicon (Si) | 7.0 / 14.1 | 1.2 / 2.8 | 0.8 / 1.3 | 2.9 / 14.1 |
+| Argon (Ar) | 5.9 / 11.9 | 1.1 / 2.8 | 1.0 / 1.4 | 2.6 / 11.9 |
+| Titanium (Ti) | 5.4 / 10.9 | 1.1 / 2.8 | 0.8 / 1.2 | 2.3 / 10.9 |
+| Iron (Fe) | 4.8 / 10.1 | 1.2 / 2.8 | 0.8 / 1.3 | 2.1 / 10.1 |
+| Copper (Cu) | 4.6 / 10.8 | 3.1 / 5.2 | 1.6 / 2.9 | 2.9 / 10.8 |
+| Germanium (Ge) | 3.6 / 8.5 | 1.9 / 3.4 | 1.9 / 3.2 | 2.3 / 8.5 |
+| Krypton (Kr) | 2.7 / 7.2 | 1.6 / 2.8 | 2.4 / 3.4 | 2.2 / 7.2 |
+| Molybdenum (Mo) | 1.9 / 5.9 | 0.5 / 0.9 | 2.4 / 3.7 | 1.9 / 5.9 |
+| Silver (Ag) | 1.4 / 4.9 | 1.7 / 3.0 | 2.1 / 3.5 | 1.9 / 4.9 |
+| Tin (Sn) | 1.4 / 4.6 | 0.4 / 1.1 | 2.8 / 3.8 | 2.0 / 4.6 |
+| Xenon (Xe) | 1.3 / 4.0 | 0.5 / 0.9 | 2.8 / 3.9 | 2.1 / 4.0 |
+| Gadolinium (Gd) | 2.4 / 3.1 | 0.9 / 1.5 | 2.3 / 3.2 | 1.9 / 3.2 |
+| Tungsten (W) | 4.0 / 5.1 | 1.5 / 3.0 | 3.7 / 5.1 | 3.2 / 5.1 |
+| Platinum (Pt) | 4.5 / 5.6 | 1.7 / 3.5 | 2.5 / 3.5 | 2.7 / 5.6 |
+| Gold (Au) | 4.4 / 5.6 | 1.8 / 3.1 | 2.6 / 3.7 | 2.7 / 5.6 |
+| Lead (Pb) | 4.7 / 5.9 | 1.9 / 3.7 | 2.3 / 3.2 | 2.7 / 5.9 |
+| Uranium (U) | 5.3 / 6.5 | 2.4 / 4.4 | 2.9 / 3.9 | 3.3 / 6.5 |
+| Aluminum Oxide (Al2O3) | 10.0 / 15.2 | 13.1 / 17.2 | 3.5 / 5.5 | 9.0 / 17.2 |
+| Kapton Polyimide Film (C22H10N2O5) | 8.1 / 15.5 | 1.3 / 3.6 | 0.5 / 0.8 | 3.4 / 15.5 |
+| Lithium Fluoride (LiF) | 5.5 / 13.3 | 5.9 / 8.2 | 1.3 / 1.8 | 4.2 / 13.3 |
+| Polyethylene (CH2) | 7.0 / 8.9 | 6.4 / 9.0 | 0.4 / 0.8 | 4.7 / 9.0 |
+| Silicon Dioxide (SiO2) | 6.3 / 10.1 | 8.2 / 11.5 | 2.5 / 3.8 | 5.7 / 11.5 |
+| Water, Liquid (H2O) | 10.7 / 15.3 | 13.7 / 17.0 | 2.0 / 3.9 | 9.2 / 17.0 |
+
+## Path-length (CSDA) range, alpha particles
+
+Path length (integral of 1/S) vs NIST CSDA range. Mostly inherits the stopping-power errors, accumulated from low energy upward. Elements and compounds.
+
+| Material | Low (< 25 keV/u) | Peak (25 keV/u – 1 MeV/u) | High (1 – 500 MeV/u) | All energies |
+|---|---|---|---|---|
+| Hydrogen (H) | 1.5 / 4.1 | 0.3 / 0.5 | 0.1 / 0.4 | 0.8 / 4.1 |
+| Helium (He) | 1.4 / 3.7 | 0.5 / 1.0 | 0.7 / 1.2 | 0.9 / 3.7 |
+| Beryllium (Be) | 1.3 / 3.7 | 1.0 / 2.9 | 1.5 / 3.1 | 1.3 / 3.7 |
+| Carbon (C) | 0.5 / 1.0 | 0.8 / 1.6 | 1.0 / 1.9 | 0.8 / 1.9 |
+| Nitrogen (N) | 2.1 / 7.3 | 0.2 / 0.3 | 0.2 / 0.3 | 1.1 / 7.3 |
+| Oxygen (O) | 1.8 / 5.9 | 0.3 / 0.5 | 0.1 / 0.4 | 1.0 / 5.9 |
+| Neon (Ne) | 1.8 / 6.3 | 0.2 / 0.4 | 0.3 / 0.7 | 1.0 / 6.3 |
+| Aluminum (Al) | 4.3 / 13.7 | 1.3 / 2.2 | 1.0 / 2.1 | 2.4 / 13.7 |
+| Silicon (Si) | 3.8 / 12.8 | 1.3 / 2.7 | 1.1 / 2.5 | 2.3 / 12.8 |
+| Argon (Ar) | 4.3 / 14.2 | 0.5 / 0.8 | 0.6 / 1.1 | 2.3 / 14.2 |
+| Titanium (Ti) | 2.9 / 9.5 | 0.7 / 2.0 | 1.4 / 2.9 | 1.9 / 9.5 |
+| Iron (Fe) | 2.0 / 6.6 | 0.4 / 0.7 | 0.7 / 1.3 | 1.2 / 6.6 |
+| Copper (Cu) | 3.3 / 10.7 | 0.8 / 1.5 | 1.4 / 2.7 | 2.0 / 10.7 |
+| Germanium (Ge) | 1.1 / 3.3 | 1.8 / 4.3 | 2.3 / 4.9 | 1.9 / 4.9 |
+| Krypton (Kr) | 6.3 / 20.0 | 1.3 / 3.1 | 2.0 / 3.2 | 3.6 / 20.0 |
+| Molybdenum (Mo) | 0.3 / 0.8 | 0.2 / 0.5 | 0.8 / 1.3 | 0.6 / 1.3 |
+| Silver (Ag) | 2.9 / 9.1 | 0.4 / 0.7 | 1.2 / 2.0 | 1.8 / 9.1 |
+| Tin (Sn) | 3.9 / 12.2 | 1.3 / 2.8 | 1.6 / 2.9 | 2.4 / 12.2 |
+| Xenon (Xe) | 9.0 / 26.6 | 1.2 / 1.9 | 1.6 / 2.4 | 4.9 / 26.6 |
+| Gadolinium (Gd) | 0.1 / 0.2 | 0.2 / 0.4 | 0.7 / 1.3 | 0.5 / 1.3 |
+| Tungsten (W) | 2.6 / 7.9 | 0.5 / 0.6 | 2.2 / 3.3 | 2.1 / 7.9 |
+| Platinum (Pt) | 4.6 / 13.9 | 0.8 / 1.2 | 1.5 / 2.5 | 2.7 / 13.9 |
+| Gold (Au) | 6.9 / 20.7 | 1.2 / 2.0 | 1.9 / 3.1 | 3.9 / 20.7 |
+| Lead (Pb) | 4.0 / 12.2 | 0.9 / 1.5 | 1.3 / 2.3 | 2.4 / 12.2 |
+| Uranium (U) | 9.1 / 26.0 | 1.2 / 2.1 | 1.9 / 2.8 | 5.0 / 26.0 |
+| Aluminum Oxide (Al2O3) | 6.4 / 8.8 | 8.5 / 9.6 | 3.4 / 4.8 | 6.0 / 9.6 |
+| Kapton Polyimide Film (C22H10N2O5) | 0.7 / 2.0 | 0.4 / 0.7 | 0.6 / 0.7 | 0.6 / 2.0 |
+| Lithium Fluoride (LiF) | 18.2 / 19.6 | 9.1 / 15.7 | 1.1 / 1.3 | 10.7 / 19.6 |
+| Polyethylene (CH2) | 3.6 / 4.6 | 1.3 / 2.0 | 0.6 / 1.0 | 2.1 / 4.6 |
+| Silicon Dioxide (SiO2) | 10.1 / 14.4 | 13.7 / 16.4 | 2.9 / 5.1 | 9.1 / 16.4 |
+| Water, Liquid (H2O) | 8.2 / 10.6 | 10.2 / 11.5 | 2.3 / 5.3 | 7.0 / 11.5 |
+
+## Projected range, alpha particles
+
+Independent: projected range from first-order small-angle scattering theory vs NIST's projected range (from transport calculations). Elements and compounds.
+
+| Material | Low (< 25 keV/u) | Peak (25 keV/u – 1 MeV/u) | High (1 – 500 MeV/u) | All energies |
+|---|---|---|---|---|
+| Hydrogen (H) | 0.5 / 0.8 | 0.3 / 0.5 | 0.1 / 0.4 | 0.3 / 0.8 |
+| Helium (He) | 2.3 / 3.8 | 0.7 / 1.2 | 0.7 / 1.3 | 1.3 / 3.8 |
+| Beryllium (Be) | 3.4 / 7.0 | 1.0 / 3.0 | 1.5 / 3.2 | 2.1 / 7.0 |
+| Carbon (C) | 3.1 / 5.7 | 1.0 / 1.9 | 1.0 / 1.9 | 1.8 / 5.7 |
+| Nitrogen (N) | 3.9 / 8.3 | 0.6 / 1.3 | 0.2 / 0.3 | 2.1 / 8.3 |
+| Oxygen (O) | 3.6 / 7.5 | 0.5 / 0.9 | 0.1 / 0.4 | 1.9 / 7.5 |
+| Neon (Ne) | 3.6 / 7.1 | 0.7 / 1.5 | 0.3 / 0.7 | 2.0 / 7.1 |
+| Aluminum (Al) | 3.2 / 7.2 | 1.4 / 2.3 | 1.0 / 2.1 | 2.0 / 7.2 |
+| Silicon (Si) | 3.4 / 6.8 | 1.4 / 2.8 | 1.1 / 2.6 | 2.1 / 6.8 |
+| Argon (Ar) | 2.7 / 5.6 | 0.8 / 1.5 | 0.6 / 1.0 | 1.6 / 5.6 |
+| Titanium (Ti) | 2.4 / 4.5 | 1.0 / 2.1 | 1.4 / 2.9 | 1.6 / 4.5 |
+| Iron (Fe) | 2.2 / 4.0 | 0.9 / 1.6 | 0.7 / 1.4 | 1.3 / 4.0 |
+| Copper (Cu) | 2.3 / 4.0 | 1.2 / 2.2 | 1.4 / 2.8 | 1.7 / 4.0 |
+| Germanium (Ge) | 2.2 / 3.0 | 2.0 / 4.6 | 2.4 / 5.1 | 2.2 / 5.1 |
+| Krypton (Kr) | 1.9 / 3.6 | 1.5 / 3.3 | 2.0 / 3.3 | 1.9 / 3.6 |
+| Molybdenum (Mo) | 1.4 / 2.6 | 0.7 / 1.2 | 0.8 / 1.3 | 1.0 / 2.6 |
+| Silver (Ag) | 1.5 / 2.6 | 0.9 / 1.4 | 1.2 / 2.0 | 1.2 / 2.6 |
+| Tin (Sn) | 1.6 / 2.3 | 1.5 / 3.1 | 1.6 / 3.0 | 1.6 / 3.1 |
+| Xenon (Xe) | 1.3 / 2.5 | 0.9 / 1.3 | 1.6 / 2.4 | 1.3 / 2.5 |
+| Gadolinium (Gd) | 1.0 / 1.9 | 0.7 / 1.0 | 0.7 / 1.2 | 0.8 / 1.9 |
+| Tungsten (W) | 1.0 / 1.8 | 1.0 / 1.3 | 2.2 / 3.3 | 1.7 / 3.3 |
+| Platinum (Pt) | 1.1 / 1.7 | 1.1 / 1.6 | 1.5 / 2.4 | 1.3 / 2.4 |
+| Gold (Au) | 1.1 / 1.7 | 1.2 / 1.8 | 1.9 / 3.1 | 1.6 / 3.1 |
+| Lead (Pb) | 1.0 / 1.5 | 1.2 / 1.7 | 1.3 / 2.2 | 1.2 / 2.2 |
+| Uranium (U) | 0.8 / 1.5 | 0.8 / 1.3 | 1.9 / 2.7 | 1.4 / 2.7 |
+| Aluminum Oxide (Al2O3) | 4.6 / 7.3 | 7.8 / 8.8 | 3.4 / 4.7 | 5.2 / 8.8 |
+| Kapton Polyimide Film (C22H10N2O5) | 3.0 / 5.7 | 0.7 / 1.5 | 0.6 / 0.7 | 1.7 / 5.7 |
+| Lithium Fluoride (LiF) | 16.1 / 17.5 | 8.4 / 14.4 | 1.1 / 1.4 | 9.6 / 17.5 |
+| Polyethylene (CH2) | 1.4 / 1.8 | 1.4 / 2.3 | 0.6 / 1.1 | 1.1 / 2.3 |
+| Silicon Dioxide (SiO2) | 7.8 / 12.7 | 13.0 / 15.5 | 2.8 / 4.9 | 8.1 / 15.5 |
+| Water, Liquid (H2O) | 6.1 / 9.2 | 9.7 / 10.8 | 2.2 / 5.2 | 6.1 / 10.8 |
 
 ## Nuclear stopping, protons
 

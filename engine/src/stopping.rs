@@ -18,10 +18,9 @@ impl Stopping {
     }
 }
 
-/// Default ion mass (u) for element `z1`. Uses the natural mean atomic mass for
-/// now; SRIM defaults to the most abundant isotope (planned for Phase 2).
+/// Default ion mass (u) for element `z1`: its most abundant isotope.
 pub fn default_ion_mass(z1: u32) -> Option<f64> {
-    elements::by_z(z1).map(|e| e.mass_amu)
+    crate::isotopes::default_ion_mass(z1)
 }
 
 /// Stopping of ion (`z1`, `m1` u) with lab energy `e_kev` in element `z2`.

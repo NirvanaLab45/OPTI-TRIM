@@ -8,6 +8,8 @@ pub struct Row {
     pub energy_mev: f64,
     pub electronic: f64, // MeV cm²/g
     pub nuclear: f64,    // MeV cm²/g
+    pub csda_range: f64, // g/cm²
+    pub projected_range: f64, // g/cm²
 }
 
 pub struct Table {
@@ -38,7 +40,7 @@ pub fn load(prog: &str) -> Vec<Table> {
                 .filter(|l| !l.trim().is_empty())
                 .map(|l| {
                     let f: Vec<f64> = l.split(',').map(|x| x.parse().unwrap()).collect();
-                    Row { energy_mev: f[0], electronic: f[1], nuclear: f[2] }
+                    Row { energy_mev: f[0], electronic: f[1], nuclear: f[2], csda_range: f[4], projected_range: f[5] }
                 })
                 .collect();
             Table { matno: matno.to_string(), name, rows }

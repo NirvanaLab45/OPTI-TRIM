@@ -173,7 +173,57 @@ pub fn run() -> Vec<Set> {
         });
     }
 
-    // 5. Nuclear stopping (ZBL universal) vs NIST, where nuclear stopping is at least 1% of total.
+    // 5. Ranges: path length (CSDA) and projected range, elements and compounds.
+    for (prog, z1, mass, ion_name) in [("pstar", 1u32, PROTON_MASS_AMU, "protons"), ("astar", 2, ALPHA_MASS_AMU, "alpha particles")] {
+        let mut materials: Vec<(String, Material, &nist::Table)> = Vec::new();
+        let elem = if z1 == 1 { &pstar } else { &astar };
+        for (z, t) in elem {
+            materials.push((label(*z), Material::from_formula(&elements::by_z(*z).unwrap().symbol, None).unwrap(), t));
+        }
+        let compounds = compound_tables(prog);
+        for ((formula, density), t) in &compounds {
+            materials.push((format!("{} ({formula})", t.name), Material::from_formula(formula, Some(*density)).unwrap(), t));
+        }
+        for projected in [false, true] {
+            let key: &'static str = match (z1, projected) {
+                (1, false) => "proton_path",
+                (1, true) => "proton_projected",
+                (_, false) => "alpha_path",
+                (_, true) => "alpha_projected",
+            };
+            let title: &'static str = Box::leak(
+                format!("{} range, {ion_name}", if projected { "Projected" } else { "Path-length (CSDA)" }).into_boxed_str(),
+            );
+            let results = materials
+                .iter()
+                .filter_map(|(name, mat, t)| {
+                    let e_max = t.rows.iter().map(|r| r.energy_mev * 1000.0).filter(|e| e / mass <= BANDS[2].2).fold(0.0, f64::max);
+                    let curve = opti_trim_engine::table::range_curve(z1, mass, mat, e_max).ok()?;
+                    // 1e15 atoms/cm² → g/cm²
+                    let to_g = 1e15 * mat.mean_mass_amu() / opti_trim_engine::constants::AVOGADRO;
+                    compare(
+                        name,
+                        t,
+                        mass,
+                        |r| if projected { r.projected_range } else { r.csda_range },
+                        |e| to_g * if projected { curve.projected_at(e) } else { curve.path_at(e) },
+                    )
+                })
+                .collect();
+            sets.push(Set {
+                key,
+                title,
+                what: if projected {
+                    "Independent: projected range from first-order small-angle scattering theory vs NIST's projected range (from transport calculations). Elements and compounds."
+                } else {
+                    "Path length (integral of 1/S) vs NIST CSDA range. Mostly inherits the stopping-power errors, accumulated from low energy upward. Elements and compounds."
+                },
+                results,
+            });
+        }
+    }
+
+    // 6. Nuclear stopping (ZBL universal) vs NIST, where nuclear stopping is at least 1% of total.
     for (tables, key, title, z1, mass) in [
         (&pstar, "proton_nuclear", "Nuclear stopping, protons", 1u32, PROTON_MASS_AMU),
         (&astar, "alpha_nuclear", "Nuclear stopping, alpha particles", 2, ALPHA_MASS_AMU),

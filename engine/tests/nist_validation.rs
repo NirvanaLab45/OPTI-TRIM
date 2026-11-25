@@ -15,6 +15,10 @@ const LIMITS: &[(&str, f64, [f64; 3])] = &[
     ("alpha_loo", 12.5, [165.0, 30.0, 4.5]),
     ("proton_compound", 10.5, [30.0, 17.0, 4.0]),
     ("alpha_compound", 10.5, [20.0, 15.0, 4.0]),
+    ("proton_path", 3.0, [17.0, 16.5, 4.5]),
+    ("proton_projected", 3.5, [12.0, 15.0, 4.5]),
+    ("alpha_path", 2.5, [19.5, 15.0, 4.0]),
+    ("alpha_projected", 2.0, [17.5, 14.0, 4.0]),
     ("proton_nuclear", 8.5, [21.0, 1.0, 1.0]),
     ("alpha_nuclear", 3.5, [5.0, 6.0, 1.0]),
 ];
