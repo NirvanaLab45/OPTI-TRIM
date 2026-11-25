@@ -52,6 +52,24 @@ pub struct Tally {
     pub replacements: Vec<f64>,
     pub interstitials: Vec<f64>,
 
+    // Displacement-damage estimates from primary knock-on atoms (the ion's own
+    // displacing collisions), per depth bin, in both damage modes.
+    /// NRT displacements.
+    #[serde(default)]
+    pub nrt_displacements: Vec<f64>,
+    /// Arc-dpa displacements (zero where no target element has parameters).
+    #[serde(default)]
+    pub arc_displacements: Vec<f64>,
+    /// Lindhard damage energy of primary knock-ons (eV).
+    #[serde(default)]
+    pub damage_energy: Vec<f64>,
+    /// Target atom density at each bin's center (atoms/cm³); not additive.
+    #[serde(default)]
+    pub atoms_per_cm3: Vec<f64>,
+    /// True when every target element has arc-dpa parameters.
+    #[serde(default)]
+    pub arc_available: bool,
+
     // Energy deposition, eV per depth bin
     pub ionization_ion: Vec<f64>,
     pub ionization_recoil: Vec<f64>,
@@ -89,6 +107,9 @@ impl Tally {
             vacancies: vec![vec![0.0; depth_bins]; n],
             replacements: vec![0.0; depth_bins],
             interstitials: vec![0.0; depth_bins],
+            nrt_displacements: vec![0.0; depth_bins],
+            arc_displacements: vec![0.0; depth_bins],
+            damage_energy: vec![0.0; depth_bins],
             ionization_ion: vec![0.0; depth_bins],
             ionization_recoil: vec![0.0; depth_bins],
             phonon_ion: vec![0.0; depth_bins],
@@ -135,6 +156,13 @@ impl Tally {
         }
         add_vec(&mut self.replacements, &other.replacements);
         add_vec(&mut self.interstitials, &other.interstitials);
+        add_vec(&mut self.nrt_displacements, &other.nrt_displacements);
+        add_vec(&mut self.arc_displacements, &other.arc_displacements);
+        add_vec(&mut self.damage_energy, &other.damage_energy);
+        if self.atoms_per_cm3.is_empty() {
+            self.atoms_per_cm3 = other.atoms_per_cm3.clone();
+            self.arc_available = other.arc_available;
+        }
         add_vec(&mut self.ionization_ion, &other.ionization_ion);
         add_vec(&mut self.ionization_recoil, &other.ionization_recoil);
         add_vec(&mut self.phonon_ion, &other.phonon_ion);
@@ -186,6 +214,9 @@ impl Tally {
             vacancies_per_ion_by_species: vac_by,
             replacements_per_ion: s(&self.replacements) / n,
             interstitials_per_ion: s(&self.interstitials) / n,
+            nrt_displacements_per_ion: s(&self.nrt_displacements) / n,
+            arc_displacements_per_ion: self.arc_available.then(|| s(&self.arc_displacements) / n),
+            damage_energy_per_ion: s(&self.damage_energy) / n,
             energy: EnergyPartition {
                 ionization_ion: s(&self.ionization_ion) / e,
                 ionization_recoil: s(&self.ionization_recoil) / e,
@@ -219,6 +250,11 @@ pub struct Summary {
     pub vacancies_per_ion_by_species: Vec<f64>,
     pub replacements_per_ion: f64,
     pub interstitials_per_ion: f64,
+    pub nrt_displacements_per_ion: f64,
+    /// None when some target element has no arc-dpa parameters.
+    pub arc_displacements_per_ion: Option<f64>,
+    /// Lindhard damage energy of primary knock-ons per ion (eV).
+    pub damage_energy_per_ion: f64,
     pub energy: EnergyPartition,
     pub energy_balance_error: f64,
     pub collisions_per_ion: f64,

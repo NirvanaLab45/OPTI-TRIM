@@ -47,6 +47,8 @@ export default function SimulationPage() {
   const [mode, setMode] = useState<'quick' | 'full'>('quick');
   const [ions, setIons] = useState('2000');
   const [seed, setSeed] = useState('1');
+  // Ion fluence for converting displacements to dpa (ions/cm²); changes need no re-run.
+  const [fluence, setFluence] = useState('1e15');
   const [showRecoils, setShowRecoils] = useState(true);
   const [rangeHint, setRangeHint] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -56,7 +58,7 @@ export default function SimulationPage() {
   const configRef = useRef<SimConfig | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId() };
+  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId() };
 
   useEffect(() => {
     callEngine('elementTable').then(setElements).catch((e: Error) => setFormError(e.message));
@@ -150,7 +152,7 @@ export default function SimulationPage() {
     const layerMarks = result.config.layers.map((l) => ({ endNm: (end += l.thicknessNm), name: l.name }));
     // Depth charts stop a little past the deepest bin with any data, so a thick
     // target doesn't squeeze the profiles against the left edge. (CSV keeps all bins.)
-    const profiles = [tally.rangeHist, ...tally.vacancies, tally.ionizationIon, tally.ionizationRecoil, tally.phononIon, tally.phononRecoil];
+    const profiles = [tally.rangeHist, ...tally.vacancies, tally.nrtDisplacements, tally.ionizationIon, tally.ionizationRecoil, tally.phononIon, tally.phononRecoil];
     const lastPositive = (a: number[]) => {
       for (let i = a.length - 1; i >= 0; i--) if (a[i] > 0) return i;
       return -1;
@@ -172,8 +174,26 @@ export default function SimulationPage() {
         { key: 'ion', label: 'Ionization', colorVar: '--series-1', values: perNm(sum(tally.ionizationIon, tally.ionizationRecoil)) },
         { key: 'ph', label: 'Phonons', colorVar: '--series-2', dash: '6 4', values: perNm(sum(tally.phononIon, tally.phononRecoil)) },
       ]),
+      shown,
     };
   }, [result]);
+
+  // dpa = displacements per ion per cm of depth × fluence (ions/cm²) ÷ atom density (atoms/cm³).
+  const fluenceValue = parseNumber(fluence);
+  const fluenceOk = fluenceValue !== null && fluenceValue > 0;
+  const dpa = useMemo(() => {
+    if (!view || !fluenceOk) return null;
+    const { tally } = view;
+    const n = Math.max(1, tally.ions);
+    const binCm = tally.binWidthNm * 1e-7;
+    const toDpa = (arr: number[]) => arr.map((v, i) => (v / n / binCm) * fluenceValue! / (tally.atomsPerCm3[i] || Infinity));
+    const nrt = toDpa(tally.nrtDisplacements);
+    const arc = tally.arcAvailable ? toDpa(tally.arcDisplacements) : null;
+    const peak = (v: number[]) => v.reduce((best, x, i) => (x > best.value ? { value: x, depth: view.x[i] } : best), { value: 0, depth: 0 });
+    const series: ChartSeries[] = [{ key: 'nrt', label: 'NRT-dpa', colorVar: '--series-1', values: nrt.slice(0, view.shown) }];
+    if (arc) series.push({ key: 'arc', label: 'arc-dpa', colorVar: '--series-2', dash: '6 4', values: arc.slice(0, view.shown) });
+    return { nrt, arc, peakNrt: peak(nrt), peakArc: arc ? peak(arc) : null, series };
+  }, [view, fluenceOk, fluenceValue]);
 
   function download(name: string, text: string, type: string) {
     const blob = new Blob([type.startsWith('text/csv') ? '﻿' + text : text], { type });
@@ -194,22 +214,30 @@ export default function SimulationPage() {
     const header = [
       `# OPTI-TRIM simulation depth profiles, ${tally.ions} ions, ${c.mode === 'full' ? 'full cascade' : 'quick (NRT)'} mode, seed ${c.seed}`,
       `# Ion Z=${c.ionZ}, ${c.energyKeV} keV, ${c.angleDeg} degrees; layers: ${c.layers.map((l) => `${l.formula} ${l.thicknessNm} nm`).join(' / ')}`,
-      `# All values per incident ion per nm of depth`,
-      ['depth_nm', 'ions_stopped', ...tally.species.map((s) => `vacancies_${s}`), 'replacements', 'interstitials', 'ionization_eV', 'phonons_eV'].join(','),
-    ];
-    const rows = view.x.map((d, i) =>
+      `# Columns 2 onward up to damage_energy_eV: per incident ion per nm of depth.`,
+      `# NRT/arc displacements and damage energy count primary knock-on atoms (the ion's displacing collisions).`,
+      dpa ? `# dpa columns at fluence ${fluenceValue} ions/cm2${tally.arcAvailable ? '' : '; arc-dpa not available for this target'}` : `# dpa columns omitted: no valid fluence entered`,
       [
-        d,
+        'depth_nm', 'ions_stopped', ...tally.species.map((s) => `vacancies_${s}`), 'replacements', 'interstitials', 'ionization_eV', 'phonons_eV',
+        'nrt_displacements', 'arc_displacements', 'damage_energy_eV',
+        ...(dpa ? ['nrt_dpa', 'arc_dpa'] : []),
+      ].join(','),
+    ];
+    const rows = view.x.map((d, i) => {
+      const perIonNm = [
         tally.rangeHist[i],
         ...tally.vacancies.map((v) => v[i]),
         tally.replacements[i],
         tally.interstitials[i],
         tally.ionizationIon[i] + tally.ionizationRecoil[i],
         tally.phononIon[i] + tally.phononRecoil[i],
-      ]
-        .map((v, j) => (j === 0 ? Number(v.toPrecision(6)) : Number((v / n / w).toPrecision(6))))
-        .join(','),
-    );
+        tally.nrtDisplacements[i],
+        tally.arcAvailable ? tally.arcDisplacements[i] : NaN,
+        tally.damageEnergy[i],
+      ].map((v) => (Number.isNaN(v) ? '' : Number((v / n / w).toPrecision(6))));
+      const dpaCols = dpa ? [Number(dpa.nrt[i].toPrecision(6)), dpa.arc ? Number(dpa.arc[i].toPrecision(6)) : ''] : [];
+      return [Number(d.toPrecision(6)), ...perIonNm, ...dpaCols].join(',');
+    });
     download(`opti-trim_simulation_${tally.ions}_ions.csv`, [...header, ...rows].join('\n') + '\n', 'text/csv;charset=utf-8');
   }
 
@@ -429,6 +457,72 @@ export default function SimulationPage() {
                 <dd className="tile-sub">{percent(view.summary.energy.phononIon + view.summary.energy.phononRecoil)} to atomic motion</dd>
               </div>
             </dl>
+
+            <section className="card dpa-panel" aria-labelledby={ids.dpaHeading}>
+              <h3 id={ids.dpaHeading}>Displacement damage (dpa)</h3>
+              <div className="dpa-fluence">
+                <label htmlFor={ids.fluence}>Fluence (ions/cm²)</label>
+                <input
+                  id={ids.fluence}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={fluence}
+                  onChange={(e) => setFluence(e.target.value)}
+                  aria-invalid={!fluenceOk}
+                  aria-describedby={`${ids.fluence}-h`}
+                />
+                <p id={`${ids.fluence}-h`} className={`hint${fluenceOk ? '' : ' hint-error'}`}>
+                  {fluenceOk
+                    ? 'For example 1e15. Changing it updates dpa without re-running.'
+                    : 'Enter a positive number of ions per cm², such as 1e15 or 5e16.'}
+                </p>
+              </div>
+              {dpa && (
+                <dl className="tiles">
+                  <div className="tile">
+                    <dt>Peak NRT-dpa</dt>
+                    <dd>{formatNumber(dpa.peakNrt.value)}</dd>
+                    <dd className="tile-sub">at {formatLength(dpa.peakNrt.depth)} · {formatNumber(view.summary.nrtDisplacementsPerIon)} displacements per ion</dd>
+                  </div>
+                  <div className="tile">
+                    <dt>Peak arc-dpa</dt>
+                    <dd>{dpa.peakArc ? formatNumber(dpa.peakArc.value) : '–'}</dd>
+                    <dd className="tile-sub">
+                      {dpa.peakArc
+                        ? `at ${formatLength(dpa.peakArc.depth)} · ${formatNumber(view.summary.arcDisplacementsPerIon ?? 0)} per ion`
+                        : 'Needs published parameters for every target element (available for Fe, Ni, Cu, Pd, Pt, W)'}
+                    </dd>
+                  </div>
+                  <div className="tile">
+                    <dt>Damage energy per ion</dt>
+                    <dd>{formatNumber(view.summary.damageEnergyPerIon / 1000)} keV</dd>
+                    <dd className="tile-sub">Lindhard, from primary knock-ons</dd>
+                  </div>
+                </dl>
+              )}
+              {dpa && (
+                <LineChart
+                  title={`dpa by depth at ${formatNumber(fluenceValue!)} ions/cm²`}
+                  description="Displacements per atom against depth for the chosen fluence: NRT-dpa, and arc-dpa where parameters exist."
+                  x={view.chartX}
+                  xLabel={`Depth (${view.depthUnit})`}
+                  formatX={view.formatX}
+                  yLabel="dpa"
+                  series={dpa.series}
+                  xScale="linear"
+                  yScale="linear"
+                  dataTable
+                  stale={running}
+                />
+              )}
+              <p className="hint">
+                Counted from the ion's own displacing collisions (primary knock-on atoms) with the Lindhard damage energy, in either damage mode, as
+                recommended for dpa (Stoller et al., 2013). NRT-dpa uses each element's displacement energy; arc-dpa uses the parameter sets of Nordlund
+                et al. (Nat. Commun. 2018) with their own displacement energies.
+              </p>
+            </section>
 
             <figure className="chart">
               <figcaption>

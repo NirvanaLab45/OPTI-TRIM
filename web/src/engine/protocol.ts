@@ -66,6 +66,15 @@ export interface Tally {
   vacancies: number[][];
   replacements: number[];
   interstitials: number[];
+  /** Displacements from primary knock-on atoms, per bin (NRT and arc-dpa). */
+  nrtDisplacements: number[];
+  arcDisplacements: number[];
+  /** Lindhard damage energy of primary knock-ons per bin (eV). */
+  damageEnergy: number[];
+  /** Target atom density at each bin center (atoms/cm³). */
+  atomsPerCm3: number[];
+  /** True when every target element has arc-dpa parameters. */
+  arcAvailable: boolean;
   ionizationIon: number[];
   ionizationRecoil: number[];
   phononIon: number[];
@@ -89,6 +98,10 @@ export interface Summary {
   vacanciesPerIonBySpecies: number[];
   replacementsPerIon: number;
   interstitialsPerIon: number;
+  nrtDisplacementsPerIon: number;
+  /** Null when some target element has no arc-dpa parameters. */
+  arcDisplacementsPerIon: number | null;
+  damageEnergyPerIon: number;
   energy: {
     ionizationIon: number;
     ionizationRecoil: number;

@@ -8,7 +8,7 @@
 //! Geometry: depth x into the target (surface at x = 0, layers stacked along x),
 //! lateral y and z. Internal lengths are Å and energies eV.
 
-use crate::damage::{damage_energy, default_binding, nrt_displacements};
+use crate::damage::{arc_displacements, arc_params, damage_energy, default_binding, nrt_displacements, ArcParams};
 use crate::electronic::electronic_stopping;
 use crate::elements;
 use crate::potential::{scatter_table, screening_length, E2_EV_ANGSTROM};
@@ -101,6 +101,8 @@ struct Component {
     species: usize,
     cumulative: f64,
     displacement: f64,
+    /// Arc-dpa parameters of this element, if published.
+    arc: Option<ArcParams>,
 }
 
 /// ln S(ln E) on a regular grid; S in eV/Å.
@@ -125,6 +127,7 @@ impl LogTable {
 
 struct Layer {
     x1: f64,
+    atoms_per_cm3: f64,
     step: f64,
     pmax: f64,
     components: Vec<Component>,
@@ -232,7 +235,7 @@ impl Simulation {
                 .map(|&(z, frac)| {
                     cumulative += frac;
                     let ed = l.overrides.iter().find(|o| o.z == z).and_then(|o| o.displacement_ev).unwrap_or(default_binding(z).unwrap().displacement);
-                    Component { species: species.iter().skip(1).position(|s| s.z == z).unwrap() + 1, cumulative, displacement: ed }
+                    Component { species: species.iter().skip(1).position(|s| s.z == z).unwrap() + 1, cumulative, displacement: ed, arc: arc_params(z) }
                 })
                 .collect();
             let se = species
@@ -250,7 +253,7 @@ impl Simulation {
                 })
                 .collect();
             x += l.thickness_nm * 10.0;
-            layers.push(Layer { x1: x, step, pmax, components, se });
+            layers.push(Layer { x1: x, atoms_per_cm3: n_cm3, step, pmax, components, se });
         }
 
         let pairs = species
@@ -292,7 +295,10 @@ impl Simulation {
 
     pub fn empty_tally(&self) -> Tally {
         let names = self.species[1..].iter().map(|s| elements::by_z(s.z).unwrap().symbol.clone()).collect();
-        Tally::new(names, self.cfg.depth_bins, self.bin_width / 10.0)
+        let mut t = Tally::new(names, self.cfg.depth_bins, self.bin_width / 10.0);
+        t.atoms_per_cm3 = (0..self.cfg.depth_bins).map(|i| self.layer_at((i as f64 + 0.5) * self.bin_width).atoms_per_cm3).collect();
+        t.arc_available = self.layers.iter().flat_map(|l| &l.components).all(|c| c.arc.is_some());
+        t
     }
 
     /// Runs ions `start .. start + count` and returns their tally.
@@ -392,6 +398,18 @@ impl Simulation {
             let bin = self.bin(p.pos[0]);
             let e_after = p.e - transfer;
             let displaced = transfer > comp.displacement;
+
+            // dpa bookkeeping: primary knock-on atoms (the ion's displacing
+            // collisions), the standard basis for NRT- and arc-dpa.
+            if primary && displaced {
+                let target = &self.species[comp.species];
+                let td = damage_energy(transfer, target.z as f64, target.mass);
+                t.damage_energy[bin] += td;
+                t.nrt_displacements[bin] += nrt_displacements(td, comp.displacement);
+                if let Some(arc) = &comp.arc {
+                    t.arc_displacements[bin] += arc_displacements(td, arc);
+                }
+            }
 
             match self.cfg.mode {
                 DamageMode::Quick => {
@@ -635,5 +653,47 @@ mod tests {
         let yb = Simulation::new(b).unwrap().run(0, 300).summary();
         assert!((ya.sputter_yield / yb.sputter_yield - 1.0).abs() < 0.15, "{} vs {}", ya.sputter_yield, yb.sputter_yield);
         assert!(yb.vacancies_per_ion > 1.5 * ya.vacancies_per_ion);
+    }
+}
+
+#[cfg(test)]
+mod dpa_tests {
+    use super::*;
+
+    fn cfg(formula: &str, mode: DamageMode) -> SimConfig {
+        SimConfig {
+            ion_z: 26,
+            ion_mass: None,
+            energy_kev: 100.0,
+            angle_deg: 0.0,
+            layers: vec![LayerConfig { name: String::new(), thickness_nm: 200.0, formula: formula.into(), density: None, overrides: vec![] }],
+            mode,
+            seed: 3,
+            depth_bins: 40,
+            trajectories: 0,
+            lattice_binding_ev: 0.0,
+            ion_cutoff_ev: 5.0,
+        }
+    }
+
+    #[test]
+    fn nrt_and_arc_tallies() {
+        // Quick mode: NRT tally equals the vacancy tally.
+        let t = Simulation::new(cfg("Fe", DamageMode::Quick)).unwrap().run(0, 50);
+        let vac: f64 = t.vacancies[0].iter().sum();
+        let nrt: f64 = t.nrt_displacements.iter().sum();
+        assert!((vac - nrt).abs() < 1e-9 * vac.max(1.0));
+        // Arc-dpa is available for Fe and is a fraction of NRT.
+        assert!(t.arc_available);
+        let s = t.summary();
+        let arc = s.arc_displacements_per_ion.unwrap();
+        assert!(arc > 0.2 * s.nrt_displacements_per_ion && arc < 0.7 * s.nrt_displacements_per_ion, "{arc} vs {}", s.nrt_displacements_per_ion);
+        assert_eq!(t.atoms_per_cm3.len(), 40);
+        // Full mode records the same primary-knock-on dpa quantities.
+        let full = Simulation::new(cfg("Fe", DamageMode::Full)).unwrap().run(0, 20).summary();
+        assert!(full.nrt_displacements_per_ion > 0.0 && full.damage_energy_per_ion > 0.0);
+        // No published parameters for Si: arc-dpa not available.
+        let si = Simulation::new(cfg("Si", DamageMode::Quick)).unwrap().run(0, 5).summary();
+        assert!(si.arc_displacements_per_ion.is_none());
     }
 }
