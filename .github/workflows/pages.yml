@@ -1,0 +1,75 @@
+# Builds OPTI-TRIM and publishes it with GitHub Pages:
+#   https://<username>.github.io/<repository>/     version 2 (current main)
+#   https://<username>.github.io/<repository>/v1/  version 1 (tag v1.0)
+# Runs on every push to main, or by hand from the Actions tab.
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, for version 1
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build version 2 (current)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build version 1 (tag v1.0)
+        run: |
+          git worktree add ../v1 v1.0
+          cd ../v1/web
+          npm ci
+          npm run build
+
+      - name: Put both versions together
+        run: |
+          mkdir site
+          cp -r web/dist/. site/
+          mkdir site/v1
+          cp -r ../v1/web/dist/. site/v1/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
