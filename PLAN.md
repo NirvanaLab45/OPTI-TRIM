@@ -126,7 +126,10 @@ Phases 0–6 are version 1, recorded in [VERSION_1.md](VERSION_1.md) (git tag `v
 2. ✅ (2026-12-06) **Energy sweeps:** several energies in one run; one table and chart of depth, straggling, damage and sputtering against energy. Research case 10–90 keV (9 energies, ±1% each) in 10.6 s. Compared with the user's SRIM-2013 runs at 10–50 and 90 keV: OPTI-TRIM ranges 2–6% deeper (REPORT_NOTES.md §7)
 3. ✅ (2026-12-06) **Concentration at a dose (any ion, any target):** implanted atoms/cm³ and at.% against depth for a fluence; dose needed to reach a chosen concentration at a chosen depth (e.g. 13 at.% N for Sm2Fe17N3, as one example); sputtering-limited retention warning
 4. ✅ (2026-12-06) **Measured-profile overlay:** load a measured depth profile (CSV, e.g. SIMS) and plot it with the simulation
-5. (Low priority) further engine speed-ups, e.g. variable flight path for MeV ions
+5. ✅ (2026-12-06) **Engine speed-up:** the collision step now gets the scattering angles from algebra instead of trigonometric functions (asin, sin, cos, atan2). Results unchanged to every printed digit; research case 2× faster (Quick, 10,000 ions: 3.0 → 1.5 s; full cascade, 2,000 ions: 10.8 → 4.8 s, native, one core)
+6. **Never lose work:** every run auto-saved in the app; projects saved to and opened from a folder of your choice (Chrome/Edge); stopped runs can be resumed; SRIM-style text exports (requested 2026-12-06)
+7. **SRIM input parity:** every input SRIM-2013 TRIM offers is available (per-element displacement, lattice and surface binding energies, etc.)
+8. **Interface tidy-up:** clearer layout, kept plain and close to version 1 (no decorative design)
 
 **Done when:** each upgrade works in the browser, is validated, and the final report compares version 1 and version 2 (including SRIM-2013 timing of the research case).
 

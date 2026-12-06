@@ -395,9 +395,18 @@ impl Simulation {
             let pair = &self.pairs[p.species][comp.species];
             let b = layer.pmax * rng.uniform().sqrt() / pair.screening;
             let s2 = scatter_table().sin2_half(b, p.e * pair.eps_per_ev);
-            let theta = 2.0 * s2.sqrt().asin();
+            // Angles from sin²(θ/2) by algebra instead of asin/sin/cos/atan2 (same
+            // values, fewer slow functions): cos θ = 1 − 2s², sin θ = 2√(s²(1 − s²));
+            // lab angle ψ has tan ψ = sin θ / (cos θ + m1/m2).
+            let s2 = s2.clamp(0.0, 1.0);
+            let cos_theta = 1.0 - 2.0 * s2;
+            let sin_theta = 2.0 * (s2 * (1.0 - s2)).sqrt();
             let transfer = pair.gamma * p.e * s2;
-            let psi = theta.sin().atan2(theta.cos() + pair.mass_ratio);
+            let (cos_psi, sin_psi) = {
+                let c = cos_theta + pair.mass_ratio;
+                let r = (sin_theta * sin_theta + c * c).sqrt();
+                if r > 0.0 { (c / r, sin_theta / r) } else { (0.0, 1.0) }
+            };
             let azimuth = 2.0 * PI * rng.uniform();
             let bin = self.bin(p.pos[0]);
             let e_after = p.e - transfer;
@@ -449,7 +458,7 @@ impl Simulation {
                             species: comp.species,
                             e: transfer - lattice,
                             pos: p.pos,
-                            dir: rotate(p.dir, 0.5 * (PI - theta), azimuth + PI),
+                            dir: rotate_cs(p.dir, s2.sqrt(), (1.0 - s2).sqrt(), azimuth + PI),
                             displaced,
                         });
                     } else {
@@ -476,7 +485,7 @@ impl Simulation {
                 }
             }
             p.e = e_after;
-            p.dir = rotate(p.dir, psi, azimuth);
+            p.dir = rotate_cs(p.dir, cos_psi, sin_psi, azimuth);
         }
         // Safety net: should never be reached in practice.
         self.come_to_rest(&p, primary, t);
@@ -598,12 +607,11 @@ fn nm64(p: [f64; 3]) -> [f64; 3] {
     [p[0] / 10.0, p[1] / 10.0, p[2] / 10.0]
 }
 
-/// Turns direction `d` by polar angle `psi` at azimuth `az` around it.
-fn rotate(d: [f64; 3], psi: f64, az: f64) -> [f64; 3] {
+/// Turns direction `d` by a polar angle with cosine `cp` and sine `sp`, at azimuth `az` around it.
+fn rotate_cs(d: [f64; 3], cp: f64, sp: f64, az: f64) -> [f64; 3] {
     let axis = if d[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
     let u = normalize(cross(d, axis));
     let v = cross(d, u);
-    let (sp, cp) = psi.sin_cos();
     let (sa, ca) = az.sin_cos();
     normalize([
         d[0] * cp + (u[0] * ca + v[0] * sa) * sp,

@@ -158,6 +158,17 @@ It is the standard "as-implanted" estimate: atoms stay where they stop (no diffu
 
 **Testing:** the measured-profile comparison was checked with a made-up Gaussian profile (peak 125 nm, in Å, at.%). It was read back correctly: depth converted to nm, peak at 125 nm, mean 125.8 nm. No real measured data has been loaded yet.
 
+## 9. Version 2, upgrade 5: engine speed-up (done 2026-12-06)
+
+Each collision needs the angle the ion turns through. Version 1 worked it out with trigonometric functions (arcsine, sine, cosine, arctangent), which are slow. Version 2 gets the same cosines and sines from plain algebra (cos θ = 1 − 2 sin²(θ/2), and so on), which is mathematically identical.
+
+| Research case (N 90 keV → 200 nm Sm2Fe17, one core) | Version 1 | Version 2 |
+|---|---|---|
+| Quick, 10,000 ions | 3.0 s | 1.5 s |
+| Full cascade, 2,000 ions | 10.8 s | 4.8 s |
+
+Results (mean depth, straggling, vacancies, sputtering, backscatter, transmission) are the same to every printed digit, so the speed-up changes no physics. With this, SRIM-2013 (16 min 43 s for 10,000 ions, §3) is about 650× slower than OPTI-TRIM on one core.
+
 ## Questions for the graduate student
 
 1. What substrate is the 200 nm Sm2Fe17 film deposited on, and how thick is it?
