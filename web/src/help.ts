@@ -94,6 +94,15 @@ export const HELP = {
       'With "Stop when precise enough" on, this is the most ions the run will use.',
     ],
   },
+  concentration: {
+    title: 'Concentration at a dose',
+    body: [
+      'The dose (or fluence) is how many ions hit each square centimetre. Multiplying it by where the simulated ions stop gives the implanted concentration at each depth, in atoms per cm³ or as atomic percent of all atoms there.',
+      'Enter a target concentration to get the dose that reaches it at the peak or at a chosen depth, for example 13 at.% N for Sm2Fe17N3 or 1 at.% for a dopant.',
+      'This is the "as-implanted" estimate: atoms stay where they stop. Real samples can differ through diffusion (especially when heated), sputtering of the surface at high doses, and swelling as atoms are added.',
+      'Load a measured depth profile (two columns: depth, concentration) to draw it on the same chart and compare mean depth, peak depth and how much of the dose is found.',
+    ],
+  },
   sweep: {
     title: 'Energy sweep',
     body: [

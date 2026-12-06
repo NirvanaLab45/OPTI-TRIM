@@ -9,6 +9,7 @@ import SettingsPanel, { NARROW_QUERY } from './SettingsPanel';
 import TrajectoryView from './TrajectoryView';
 import { LabelRow } from './Help';
 import CascadeView3D from './CascadeView3D';
+import ConcentrationPanel from './ConcentrationPanel';
 import SweepResults, { parseEnergyList, sweepCsv, type SweepRow } from './SweepResults';
 import { exportCanvas } from '../chartExport';
 import { makeZip } from '../zip';
@@ -1073,6 +1074,19 @@ export default function SimulationPage() {
                 et al. (Nat. Commun. 2018) with their own displacement energies.
               </p>
             </section>
+
+            <ConcentrationPanel
+              tally={view.tally}
+              summary={view.summary}
+              config={result.config}
+              ionSymbol={elements.find((e) => e.z === result.config.ionZ)?.symbol ?? 'ion'}
+              x={view.x}
+              shown={view.shown}
+              formatX={view.formatX}
+              depthUnit={view.depthUnit}
+              running={running}
+              onDownload={download}
+            />
 
             <figure className="chart">
               <figcaption>

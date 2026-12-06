@@ -132,6 +132,34 @@ Other 90 keV results (SRIM vs OPTI-TRIM): vacancies per ion 424.6 vs 446.5 ± 1.
 - The fraction passing through the 200 nm film is very sensitive to the range (it depends on the tail of the distribution): a 6% deeper range gives 4.4% instead of 1.2% transmitted. The earlier "about 4%" in section 1 is OPTI-TRIM's figure; SRIM's is 1.2%.
 - SRIM's earlier 10–50 keV runs used only **2,000 ions** each, giving ±1.0–1.2% on the mean depth. That is about the same precision as OPTI-TRIM's ±1% auto-stop, so 2,000 ions was a reasonable choice for averages.
 
+## 8. Version 2, upgrades 3 and 4: concentration at a dose, and measured profiles (done 2026-12-06)
+
+**What they do (any ion, any target):** A results panel turns "where ions stop" into the implanted concentration at a chosen dose (atoms/cm³ or at.%), with:
+- peak concentration ± its uncertainty, and the fraction of the dose that stays in the target;
+- the dose needed for a chosen concentration at the peak or at a chosen depth;
+- in Full-cascade mode, how much surface sputtering wears away at that dose, with a warning when it is over 10% of the mean depth;
+- an optional measured profile (CSV/text: depth, concentration in at.%, atoms/cm³ or counts), drawn on the same chart and compared on mean depth, peak depth and how much of the dose is found.
+
+It is the standard "as-implanted" estimate: atoms stay where they stop (no diffusion, reactions, sputter loss or swelling). To reduce noise, the profile is averaged over about half the straggling, which changes a Gaussian-like peak by only about 1%.
+
+**Research case** (N 90 keV, 7°, 200 nm Sm2Fe17, Full cascade, 1,900 ions, 5 s):
+
+| Result | Value |
+|---|---|
+| Peak N concentration at 1×10¹⁷ ions/cm² | 9.2 ± 0.5 at.% at about 125 nm |
+| Ions that stay in the film | 91% |
+| Dose for 13 at.% N (Sm2Fe17N3) at the peak | (1.47 ± 0.08)×10¹⁷ ions/cm² |
+| Surface sputtered away at 1×10¹⁷ ions/cm² | 9.7 nm (sputter yield 0.70 atoms/ion), 8.6% of the mean depth |
+
+**Caveats for the report:**
+- At 13 at.% the material is a different compound (Sm2Fe17N3), whose density and stopping differ a little from Sm2Fe17. The simulation uses the starting material throughout, as SRIM does; this is a standard limitation of static (non-dynamic) codes.
+- Nitrogen in Sm2Fe17 is known to move when the sample is heated, so measured profiles after annealing are expected to be broader and deeper than the as-implanted one.
+- A single 90 keV implant gives a peaked profile, not a uniform 13% layer. A flat profile needs several energies and doses; the energy sweep (upgrade 2) gives the profile for each energy.
+
+**Testing:** the measured-profile comparison was checked with a made-up Gaussian profile (peak 125 nm, in Å, at.%). It was read back correctly: depth converted to nm, peak at 125 nm, mean 125.8 nm. No real measured data has been loaded yet.
+
 ## Questions for the graduate student
 
 1. What substrate is the 200 nm Sm2Fe17 film deposited on, and how thick is it?
+2. What nitrogen doses (ions/cm²) were or will be used, and is the sample heated during or after implantation?
+3. Is there any measured nitrogen depth profile (SIMS, XPS depth profile, RBS, NRA) for these samples? It could be loaded into OPTI-TRIM to check which program's depth is closer to reality.

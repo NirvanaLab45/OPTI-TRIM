@@ -124,8 +124,8 @@ Phases 0–6 are version 1, recorded in [VERSION_1.md](VERSION_1.md) (git tag `v
    - Auto-stop is checked only at fixed checkpoints (1,000 ions, then each ~25% more, or jumping to the predicted count n·(SE/target)²). At a checkpoint the runner finishes exactly ions 0…K−1 before testing, so the stopping point and results are identical on any number of cores
    - The user picks the quantity (mean depth by default) and the target (±1% default), with a maximum ion count as a safety cap
 2. ✅ (2026-12-06) **Energy sweeps:** several energies in one run; one table and chart of depth, straggling, damage and sputtering against energy. Research case 10–90 keV (9 energies, ±1% each) in 10.6 s. Compared with the user's SRIM-2013 runs at 10–50 and 90 keV: OPTI-TRIM ranges 2–6% deeper (REPORT_NOTES.md §7)
-3. **Concentration at a dose:** implanted atoms/cm³ and at.% against depth for a fluence; dose to reach a target composition (Sm2Fe17N3 ≈ 13 at.% N); sputtering-limited retention warning
-4. **Measured-profile overlay:** load a measured depth profile (CSV, e.g. SIMS) and plot it with the simulation
+3. ✅ (2026-12-06) **Concentration at a dose (any ion, any target):** implanted atoms/cm³ and at.% against depth for a fluence; dose needed to reach a chosen concentration at a chosen depth (e.g. 13 at.% N for Sm2Fe17N3, as one example); sputtering-limited retention warning
+4. ✅ (2026-12-06) **Measured-profile overlay:** load a measured depth profile (CSV, e.g. SIMS) and plot it with the simulation
 5. (Low priority) further engine speed-ups, e.g. variable flight path for MeV ions
 
 **Done when:** each upgrade works in the browser, is validated, and the final report compares version 1 and version 2 (including SRIM-2013 timing of the research case).
