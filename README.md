@@ -47,7 +47,7 @@ Then open http://localhost:5173. `npm run dev` compiles the engine to WebAssembl
 
 ## Showing it to people (demo)
 
-The folder `OPTI-TRIM demo` next to this repository holds built copies of version 1 and version 2. Double-click **Start demo.cmd** in it: a small local web server starts and the browser opens a page with links to both versions (open each in its own tab to compare). Close the black window to stop it. Node.js must be installed. To rebuild the copies: `npm run build` in `web/` gives `web/dist/` (version 2); version 1 is built the same way from tag `v1.0`. The server script is `scripts/serve-demo.mjs`.
+To show both versions offline: build version 2 (`npm run build` in `web/`, giving `web/dist/`) and version 1 the same way from tag `v1.0`, copy them into `v2/` and `v1/` of one folder, and run `node scripts/serve-demo.mjs <that folder>`. It opens http://localhost:8080 in the browser; close the window to stop it. Node.js must be installed.
 
 Once the project is on GitHub Pages, anyone can use it from a link with nothing installed: version 2 at `https://<username>.github.io/OPTI-TRIM/` and version 1 at `.../OPTI-TRIM/v1/`. The workflow `.github/workflows/pages.yml` rebuilds and republishes both on every push to `main` (in the repository settings, under Pages, set Source to "GitHub Actions").
 
