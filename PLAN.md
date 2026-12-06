@@ -115,6 +115,18 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 - Offline PWA, public beta
 - **Done when:** passes an automated + manual accessibility audit and the full validation suite
 
+## Version 2 — research upgrades (approved 2026-12-06)
+
+Phases 0–6 are version 1, recorded in [VERSION_1.md](VERSION_1.md) (git tag `v1.0`). Version 2 upgrades version 1's functions for the user's research (N implantation into Sm2Fe17). In order:
+
+1. **Auto-stop and error bars:** choose a target precision; the run stops when reached; every result shows its statistical uncertainty
+2. **Energy sweeps:** several energies in one run; one table and chart of depth, straggling, damage and sputtering against energy
+3. **Concentration at a dose:** implanted atoms/cm³ and at.% against depth for a fluence; dose to reach a target composition (Sm2Fe17N3 ≈ 13 at.% N); sputtering-limited retention warning
+4. **Measured-profile overlay:** load a measured depth profile (CSV, e.g. SIMS) and plot it with the simulation
+5. (Low priority) further engine speed-ups, e.g. variable flight path for MeV ions
+
+**Done when:** each upgrade works in the browser, is validated, and the final report compares version 1 and version 2 (including SRIM-2013 timing of the research case).
+
 ## Validation strategy
 - Reference cases cover light/heavy ions, low/high energy, elements/compounds, single/multi-layer
 - Expected values come from SRIM-2013 runs (the user has a local install) and published experimental data
