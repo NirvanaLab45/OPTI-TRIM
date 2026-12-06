@@ -15,6 +15,19 @@ pub const MAX_EXITS: usize = 1000;
 /// The position is where it crosses the surface.
 pub type ExitRecord = [f64; 9];
 
+/// Per-ion results whose spread is tracked for error bars: indices into
+/// [`Tally::current`] and [`Tally::per_ion_sq`].
+pub mod per_ion {
+    pub const VACANCIES: usize = 0;
+    pub const REPLACEMENTS: usize = 1;
+    pub const INTERSTITIALS: usize = 2;
+    pub const NRT: usize = 3;
+    pub const ARC: usize = 4;
+    pub const DAMAGE_ENERGY: usize = 5;
+    pub const SPUTTERED: usize = 6;
+    pub const COUNT: usize = 7;
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Trajectory {
@@ -45,6 +58,11 @@ pub struct Tally {
     /// Sums over stopped ions (nm, nm²) for mean range and straggling.
     pub sum_depth: f64,
     pub sum_depth2: f64,
+    /// Third and fourth powers of depth (nm³, nm⁴), for the error of the straggling.
+    #[serde(default)]
+    pub sum_depth3: f64,
+    #[serde(default)]
+    pub sum_depth4: f64,
     pub sum_lateral: f64,
     pub sum_lateral2: f64,
     pub sum_radial: f64,
@@ -116,6 +134,14 @@ pub struct Tally {
 
     pub collisions: u64,
     pub trajectories: Vec<Trajectory>,
+
+    /// Sum over ions of the square of each ion's total for the [`per_ion`]
+    /// quantities, for their standard errors.
+    #[serde(default)]
+    pub per_ion_sq: Vec<f64>,
+    /// Totals of the ion being simulated (scratch; not merged or saved).
+    #[serde(skip)]
+    pub current: [f64; per_ion::COUNT],
 }
 
 fn add_vec(a: &mut Vec<f64>, b: &[f64]) {
@@ -150,8 +176,24 @@ impl Tally {
             phonon_ion: vec![0.0; depth_bins],
             phonon_recoil: vec![0.0; depth_bins],
             sputtered: vec![0.0; n],
+            per_ion_sq: vec![0.0; per_ion::COUNT],
             species,
             ..Default::default()
+        }
+    }
+
+    /// Starts the per-ion totals for a new ion.
+    pub fn begin_ion(&mut self) {
+        self.current = [0.0; per_ion::COUNT];
+    }
+
+    /// Adds the finished ion's per-ion totals to the sums of squares.
+    pub fn end_ion(&mut self) {
+        if self.per_ion_sq.len() < per_ion::COUNT {
+            self.per_ion_sq.resize(per_ion::COUNT, 0.0);
+        }
+        for (sq, x) in self.per_ion_sq.iter_mut().zip(self.current) {
+            *sq += x * x;
         }
     }
 
@@ -170,6 +212,9 @@ impl Tally {
         add_vec(&mut self.range_hist, &other.range_hist);
         self.sum_depth += other.sum_depth;
         self.sum_depth2 += other.sum_depth2;
+        self.sum_depth3 += other.sum_depth3;
+        self.sum_depth4 += other.sum_depth4;
+        add_vec(&mut self.per_ion_sq, &other.per_ion_sq);
         self.sum_lateral += other.sum_lateral;
         self.sum_lateral2 += other.sum_lateral2;
         self.sum_radial += other.sum_radial;
@@ -254,11 +299,55 @@ impl Tally {
         let s = |v: &Vec<f64>| v.iter().sum::<f64>();
         let e = self.energy_in.max(1e-300);
         let vac_by: Vec<f64> = self.vacancies.iter().map(|v| s(v) / n).collect();
+
+        // Standard errors of the means (1σ). A per-ion quantity with total
+        // `sum` and sum of squared per-ion totals `sq`: sqrt(var / n).
+        let sq = |k: usize| self.per_ion_sq.get(k).copied().unwrap_or(0.0);
+        let se_mean = |sum: f64, sq: f64, count: f64| {
+            if count < 2.0 {
+                return 0.0;
+            }
+            let m = sum / count;
+            ((sq / count - m * m).max(0.0) * count / (count - 1.0) / count).sqrt()
+        };
+        let se_fraction = |k: u64| {
+            let p = k as f64 / n;
+            (p * (1.0 - p) / n).sqrt()
+        };
+        let straggle = std(self.sum_depth, self.sum_depth2);
+        // Error of a standard deviation: sqrt(Var(s²)) / 2s, with Var(s²) ≈ (μ4 − σ⁴)/n
+        // from the fourth central moment (exact for any distribution to order 1/n).
+        let straggle_err = if self.stopped >= 2 && straggle > 0.0 {
+            let (m1, m2, m3, m4) = (mean, self.sum_depth2 / ns, self.sum_depth3 / ns, self.sum_depth4 / ns);
+            let mu4 = m4 - 4.0 * m1 * m3 + 6.0 * m1 * m1 * m2 - 3.0 * m1.powi(4);
+            ((mu4 - straggle.powi(4)).max(0.0) / ns).sqrt() / (2.0 * straggle)
+        } else {
+            0.0
+        };
+        let lateral = std(self.sum_lateral, self.sum_lateral2);
+        let errors = Errors {
+            mean_depth_nm: se_mean(self.sum_depth, self.sum_depth2, self.stopped as f64),
+            straggle_nm: straggle_err,
+            // Normal-distribution estimate: σ/√(2n).
+            lateral_straggle_nm: if self.stopped >= 2 { lateral / (2.0 * ns).sqrt() } else { 0.0 },
+            mean_radial_nm: se_mean(self.sum_radial, self.sum_radial2, self.stopped as f64),
+            stopped_fraction: se_fraction(self.stopped),
+            backscatter_fraction: se_fraction(self.backscattered),
+            transmit_fraction: se_fraction(self.transmitted),
+            sputter_yield: se_mean(s(&self.sputtered), sq(per_ion::SPUTTERED), self.ions as f64),
+            vacancies_per_ion: se_mean(vac_by.iter().sum::<f64>() * n, sq(per_ion::VACANCIES), self.ions as f64),
+            replacements_per_ion: se_mean(s(&self.replacements), sq(per_ion::REPLACEMENTS), self.ions as f64),
+            interstitials_per_ion: se_mean(s(&self.interstitials), sq(per_ion::INTERSTITIALS), self.ions as f64),
+            nrt_displacements_per_ion: se_mean(s(&self.nrt_displacements), sq(per_ion::NRT), self.ions as f64),
+            arc_displacements_per_ion: self.arc_available.then(|| se_mean(s(&self.arc_displacements), sq(per_ion::ARC), self.ions as f64)),
+            damage_energy_per_ion: se_mean(s(&self.damage_energy), sq(per_ion::DAMAGE_ENERGY), self.ions as f64),
+        };
         Summary {
+            errors,
             ions: self.ions,
             mean_depth_nm: mean,
-            straggle_nm: std(self.sum_depth, self.sum_depth2),
-            lateral_straggle_nm: std(self.sum_lateral, self.sum_lateral2),
+            straggle_nm: straggle,
+            lateral_straggle_nm: lateral,
             mean_radial_nm: self.sum_radial / ns,
             stopped_fraction: self.stopped as f64 / n,
             backscatter_fraction: self.backscattered as f64 / n,
@@ -313,6 +402,29 @@ pub struct Summary {
     pub energy: EnergyPartition,
     pub energy_balance_error: f64,
     pub collisions_per_ion: f64,
+    /// Statistical uncertainty (1σ standard error) of each headline result.
+    pub errors: Errors,
+}
+
+/// One-standard-error statistical uncertainties of [`Summary`] results, same units.
+/// They shrink as 1/√ions; they don't include errors of the physics models.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Errors {
+    pub mean_depth_nm: f64,
+    pub straggle_nm: f64,
+    pub lateral_straggle_nm: f64,
+    pub mean_radial_nm: f64,
+    pub stopped_fraction: f64,
+    pub backscatter_fraction: f64,
+    pub transmit_fraction: f64,
+    pub sputter_yield: f64,
+    pub vacancies_per_ion: f64,
+    pub replacements_per_ion: f64,
+    pub interstitials_per_ion: f64,
+    pub nrt_displacements_per_ion: f64,
+    pub arc_displacements_per_ion: Option<f64>,
+    pub damage_energy_per_ion: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
 import type { ElementInfo, ElementOverride, MergedResult, SimConfig, Summary, Tally } from '../engine/protocol';
-import { SimulationRunner, defaultWorkerCount, type RunProgress } from '../engine/runner';
+import { SimulationRunner, defaultWorkerCount, relativeError, type PrecisionQuantity, type RunProgress } from '../engine/runner';
 import { ENERGY_UNITS, formatEnergy, formatNumber, toKeV, type EnergyUnitId } from '../units';
 import { ElementInsertButton, ElementSelect } from './ElementPicker';
 import LineChart, { type ChartSeries } from './LineChart';
@@ -102,6 +102,33 @@ export function formatLength(nm: number): string {
 
 const percent = (x: number) => `${formatNumber(x * 100)}%`;
 
+/** An uncertainty to two significant figures. */
+const err2 = (e: number) => formatNumber(Number(e.toPrecision(2)));
+
+/** "113.1 ± 1.1": the uncertainty to two significant figures and the value to the same decimal place. */
+function pm(v: number, e: number): string {
+  if (!(e > 0) || !Number.isFinite(e)) return formatNumber(v);
+  const decimals = Math.min(6, Math.max(0, 1 - Math.floor(Math.log10(e))));
+  return `${v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} ± ${e.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+}
+
+/** "113.1 ± 1.1 nm": value and its statistical uncertainty in the same unit. */
+export function lengthPM(nm: number, e: number): string {
+  if (!Number.isFinite(nm)) return '–';
+  const [scale, unit] = Math.abs(nm) < 1000 ? [1, 'nm'] : Math.abs(nm) < 1e6 ? [1000, 'µm'] : [1e6, 'mm'];
+  return `${pm(nm / scale, e / scale)} ${unit}`;
+}
+
+const numberPM = (v: number, e: number) => pm(v, e);
+const percentPM = (v: number, e: number) => (e > 0 ? `${pm(v * 100, e * 100)}%` : percent(v));
+
+export const PRECISION_QUANTITIES: { id: PrecisionQuantity; label: string; fullOnly?: boolean }[] = [
+  { id: 'meanDepthNm', label: 'Mean depth' },
+  { id: 'straggleNm', label: 'Straggling' },
+  { id: 'vacanciesPerIon', label: 'Vacancies per ion' },
+  { id: 'sputterYield', label: 'Sputtered atoms per ion', fullOnly: true },
+];
+
 /** The headline result in a few plain sentences. */
 function plainSummary(cfg: SimConfig, s: Summary, t: Tally, ionName: string): string {
   const names = cfg.layers.map((l) => l.name || l.formula);
@@ -133,7 +160,10 @@ function plainSummary(cfg: SimConfig, s: Summary, t: Tally, ionName: string): st
       : `Each ion displaces about ${formatNumber(r2(s.vacanciesPerIon))} atoms (NRT estimate).`,
   );
   parts.push(`${pct(s.energy.ionizationIon + s.energy.ionizationRecoil)} of the energy goes into exciting electrons, which mostly ends up as heat.`);
-  if (t.ions < 1000) parts.push(`These are from only ${t.ions.toLocaleString()} ions, so expect a few percent of statistical noise.`);
+  const rel = relativeError(s, 'meanDepthNm');
+  if (s.stoppedFraction > 0 && rel !== null) {
+    parts.push(`With ${t.ions.toLocaleString()} ions, the mean depth is known to ±${formatNumber(Number((rel * 100).toPrecision(2)))}% (statistical uncertainty; more ions make it smaller).`);
+  }
   return parts.join(' ');
 }
 
@@ -148,6 +178,10 @@ export default function SimulationPage() {
   const [mode, setMode] = useState<'quick' | 'full'>('quick');
   const [ions, setIons] = useState('2000');
   const [seed, setSeed] = useState('1');
+  // Auto-stop: run until the chosen result reaches the chosen precision (ions = maximum).
+  const [autoStop, setAutoStop] = useState(true);
+  const [precisionQty, setPrecisionQty] = useState<PrecisionQuantity>('meanDepthNm');
+  const [precisionPct, setPrecisionPct] = useState('1');
   // Ion fluence for converting displacements to dpa (ions/cm²); changes need no re-run.
   const [fluence, setFluence] = useState('1e15');
   // Binding energies imported from a TRIM.IN (null = OPTI-TRIM defaults).
@@ -182,7 +216,7 @@ export default function SimulationPage() {
   const configRef = useRef<SimConfig | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId(), pathView: useId(), example: useId() };
+  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), autoStop: useId(), precisionQty: useId(), precisionPct: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId(), pathView: useId(), example: useId() };
 
   useEffect(() => {
     callEngine('elementTable').then(setElements).catch((e: Error) => setFormError(e.message));
@@ -307,6 +341,11 @@ export default function SimulationPage() {
       setFormError(config);
       return;
     }
+    const qty = PRECISION_QUANTITIES.find((q) => q.id === precisionQty)!;
+    if (autoStop && qty.fullOnly && config.mode !== 'full') {
+      setFormError(`${qty.label} needs the full-cascade mode. Choose another result for "Stop when precise enough", or switch to full cascade.`);
+      return;
+    }
     setFormError(null);
     runner.current?.dispose();
     setResult(null);
@@ -316,6 +355,8 @@ export default function SimulationPage() {
       Number(ions),
       (p) => setProgress(p),
       (data) => setResult({ data, config }),
+      undefined,
+      autoStop ? { quantity: precisionQty, relative: Number(precisionPct) / 100 } : null,
     );
     runner.current = r;
     r.start();
@@ -499,7 +540,7 @@ export default function SimulationPage() {
     <div className="calculator">
       <SettingsPanel
         title="Settings"
-        summary={`${ion?.name ?? 'Ion'}, ${energy} ${energyUnit}, ${angle}° into ${layers.map((l) => `${l.formula.trim() || '?'} ${l.thickness} ${l.unit}`).join(' / ')}; ${Number(ions).toLocaleString()} ions`}
+        summary={`${ion?.name ?? 'Ion'}, ${energy} ${energyUnit}, ${angle}° into ${layers.map((l) => `${l.formula.trim() || '?'} ${l.thickness} ${l.unit}`).join(' / ')}; ${autoStop ? `until ${PRECISION_QUANTITIES.find((q) => q.id === precisionQty)!.label.toLowerCase()} ±${precisionPct}% (max ${Number(ions).toLocaleString()} ions)` : `${Number(ions).toLocaleString()} ions`}`}
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
         onSubmit={(e) => {
@@ -704,9 +745,37 @@ export default function SimulationPage() {
             </span>
           </label>
           <LabelRow topic="ions">
-            <label htmlFor={ids.ions}>Number of ions</label>
+            <label htmlFor={ids.ions}>{autoStop ? 'Maximum number of ions' : 'Number of ions'}</label>
           </LabelRow>
           <input id={ids.ions} type="number" step="1" min="1" max="1000000" inputMode="numeric" value={ions} onChange={(e) => setIons(e.target.value)} />
+          <LabelRow topic="autoStop">
+            <label className="checkbox" htmlFor={ids.autoStop}>
+              <input id={ids.autoStop} type="checkbox" checked={autoStop} onChange={(e) => setAutoStop(e.target.checked)} />
+              <span>Stop when precise enough</span>
+            </label>
+          </LabelRow>
+          {autoStop && (
+            <div className="precision-row">
+              <div>
+                <label htmlFor={ids.precisionQty}>Result</label>
+                <select id={ids.precisionQty} value={precisionQty} onChange={(e) => setPrecisionQty(e.target.value as PrecisionQuantity)}>
+                  {PRECISION_QUANTITIES.map((q) => (
+                    <option key={q.id} value={q.id} disabled={q.fullOnly && mode !== 'full'}>
+                      {q.label}{q.fullOnly && mode !== 'full' ? ' (full cascade only)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor={ids.precisionPct}>Precision</label>
+                <select id={ids.precisionPct} value={precisionPct} onChange={(e) => setPrecisionPct(e.target.value)}>
+                  {['0.5', '1', '2', '5'].map((p) => (
+                    <option key={p} value={p}>±{p}%</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
           <details className="advanced">
             <summary>Advanced</summary>
             <LabelRow topic="seed">
@@ -747,14 +816,31 @@ export default function SimulationPage() {
         {progress && (
           <div className="progress-block">
             <label className="progress-label" htmlFor="sim-progress">
-              {progress.state === 'error' ? 'Simulation failed' : `${progress.done.toLocaleString()} of ${progress.total.toLocaleString()} ions`}
+              {progress.state === 'error'
+                ? 'Simulation failed'
+                : progress.autoStop && !progress.autoStop.reached && progress.total < progress.autoStop.cap
+                  ? `${progress.done.toLocaleString()} ions · next check at ${progress.total.toLocaleString()} (max ${progress.autoStop.cap.toLocaleString()})`
+                  : `${progress.done.toLocaleString()} of ${progress.total.toLocaleString()} ions`}
             </label>
             <progress id="sim-progress" max={progress.total} value={progress.done} />
             <p className="status-line" role="status">
               {stateText(progress.state)}
               {progress.ionsPerSecond > 0 && ` · ${formatNumber(progress.ionsPerSecond)} ions/s on ${progress.workers} cores`}
-              {running && etaSeconds !== null && etaSeconds > 1 && ` · about ${formatDuration(etaSeconds)} left`}
+              {running && etaSeconds !== null && etaSeconds > 1 && ` · about ${formatDuration(etaSeconds)} ${progress.autoStop ? 'to the next check' : 'left'}`}
             </p>
+            {progress.autoStop && (
+              <p className="status-line">
+                {(() => {
+                  const a = progress.autoStop;
+                  const label = PRECISION_QUANTITIES.find((q) => q.id === a.quantity)!.label;
+                  const target = `±${formatNumber(a.relative * 100)}%`;
+                  const now = a.current === null ? null : `±${err2(a.current * 100)}%`;
+                  if (a.reached) return `✓ Precise enough: ${label.toLowerCase()} ${now} (target ${target}) after ${progress.done.toLocaleString()} ions.`;
+                  if (progress.state === 'finished') return `Reached the maximum of ${a.cap.toLocaleString()} ions before ${label.toLowerCase()} got to ${target}${now ? ` (last check ${now})` : ''}. Raise the maximum for more precision.`;
+                  return now ? `${label}: ${now} at the last check; target ${target}.` : `Target: ${label.toLowerCase()} ${target}. First check at 1,000 ions.`;
+                })()}
+              </p>
+            )}
             {progress.error && (
               <p className="error" role="alert">
                 <span aria-hidden="true">⚠ </span>
@@ -770,29 +856,29 @@ export default function SimulationPage() {
             <dl className="tiles">
               <div className="tile">
                 <dt><LabelRow topic="depthResults">Mean depth</LabelRow></dt>
-                <dd>{formatLength(view.summary.meanDepthNm)}</dd>
-                <dd className="tile-sub">± {formatLength(view.summary.straggleNm)} straggling</dd>
+                <dd>{lengthPM(view.summary.meanDepthNm, view.summary.errors.meanDepthNm)}</dd>
+                <dd className="tile-sub">straggling {lengthPM(view.summary.straggleNm, view.summary.errors.straggleNm)}</dd>
               </div>
               <div className="tile">
                 <dt>Lateral spread</dt>
-                <dd>{formatLength(view.summary.lateralStraggleNm)}</dd>
+                <dd>{lengthPM(view.summary.lateralStraggleNm, view.summary.errors.lateralStraggleNm)}</dd>
                 <dd className="tile-sub">standard deviation</dd>
               </div>
               <div className="tile">
                 <dt>Where the ions end up</dt>
-                <dd>{percent(view.summary.stoppedFraction)} stopped</dd>
+                <dd>{percentPM(view.summary.stoppedFraction, view.summary.errors.stoppedFraction)} stopped</dd>
                 <dd className="tile-sub">
-                  {percent(view.summary.backscatterFraction)} backscattered · {percent(view.summary.transmitFraction)} through
+                  {percentPM(view.summary.backscatterFraction, view.summary.errors.backscatterFraction)} backscattered · {percentPM(view.summary.transmitFraction, view.summary.errors.transmitFraction)} through
                 </dd>
               </div>
               <div className="tile">
                 <dt><LabelRow topic="vacancies">Vacancies per ion</LabelRow></dt>
-                <dd>{formatNumber(view.summary.vacanciesPerIon)}</dd>
+                <dd>{numberPM(view.summary.vacanciesPerIon, view.summary.errors.vacanciesPerIon)}</dd>
                 <dd className="tile-sub">{result.config.mode === 'full' ? 'full cascade' : 'NRT estimate'}</dd>
               </div>
               <div className="tile">
                 <dt><LabelRow topic="sputtering">Sputtered atoms per ion</LabelRow></dt>
-                <dd>{result.config.mode === 'full' ? formatNumber(view.summary.sputterYield) : '–'}</dd>
+                <dd>{result.config.mode === 'full' ? numberPM(view.summary.sputterYield, view.summary.errors.sputterYield) : '–'}</dd>
                 <dd className="tile-sub">{result.config.mode === 'full' ? view.tally.species.map((s, i) => `${s} ${formatNumber(view.summary.sputterYieldBySpecies[i])}`).join(' · ') : 'needs full cascade'}</dd>
               </div>
               <div className="tile">
@@ -830,20 +916,20 @@ export default function SimulationPage() {
                   <div className="tile">
                     <dt>Peak NRT-dpa</dt>
                     <dd>{formatNumber(dpa.peakNrt.value)}</dd>
-                    <dd className="tile-sub">at {formatLength(dpa.peakNrt.depth)} · {formatNumber(view.summary.nrtDisplacementsPerIon)} displacements per ion</dd>
+                    <dd className="tile-sub">at {formatLength(dpa.peakNrt.depth)} · {numberPM(view.summary.nrtDisplacementsPerIon, view.summary.errors.nrtDisplacementsPerIon)} displacements per ion</dd>
                   </div>
                   <div className="tile">
                     <dt>Peak arc-dpa</dt>
                     <dd>{dpa.peakArc ? formatNumber(dpa.peakArc.value) : '–'}</dd>
                     <dd className="tile-sub">
                       {dpa.peakArc
-                        ? `at ${formatLength(dpa.peakArc.depth)} · ${formatNumber(view.summary.arcDisplacementsPerIon ?? 0)} per ion`
+                        ? `at ${formatLength(dpa.peakArc.depth)} · ${numberPM(view.summary.arcDisplacementsPerIon ?? 0, view.summary.errors.arcDisplacementsPerIon ?? 0)} per ion`
                         : 'Needs published parameters for every target element (available for Fe, Ni, Cu, Pd, Pt, W)'}
                     </dd>
                   </div>
                   <div className="tile">
                     <dt>Damage energy per ion</dt>
-                    <dd>{formatNumber(view.summary.damageEnergyPerIon / 1000)} keV</dd>
+                    <dd>{numberPM(view.summary.damageEnergyPerIon / 1000, view.summary.errors.damageEnergyPerIon / 1000)} keV</dd>
                     <dd className="tile-sub">Lindhard, from primary knock-ons</dd>
                   </div>
                 </dl>

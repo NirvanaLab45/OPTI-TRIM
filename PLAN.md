@@ -119,7 +119,10 @@ validation/  Reference cases + expected outputs (SRIM-2013 runs + experimental d
 
 Phases 0–6 are version 1, recorded in [VERSION_1.md](VERSION_1.md) (git tag `v1.0`). Version 2 upgrades version 1's functions for the user's research (N implantation into Sm2Fe17). In order:
 
-1. **Auto-stop and error bars:** choose a target precision; the run stops when reached; every result shows its statistical uncertainty
+1. ✅ (2026-12-06) **Auto-stop and error bars:** choose a target precision; the run stops when reached; every result shows its statistical uncertainty. On the research case (N 90 keV → 200 nm Sm2Fe17) a ±1% mean-depth target stops at 1,900 ions in 1.5 s (113.1 ± 1.1 nm); ±0.5% stops at 7,500 ions in 1.2 s. Error bars checked against the scatter of 40 independent runs (ratio 0.86–1.09); engine speed unchanged within noise
+   - Design: the tally adds per-ion sums of squares for per-ion results (vacancies, replacements, NRT/arc displacements, damage energy, sputtered atoms) and third/fourth depth moments; standard errors from these (mean depth σ/√n, straggling from the 4th moment, fractions binomial √(p(1−p)/n), depth-profile bins from counts)
+   - Auto-stop is checked only at fixed checkpoints (1,000 ions, then each ~25% more, or jumping to the predicted count n·(SE/target)²). At a checkpoint the runner finishes exactly ions 0…K−1 before testing, so the stopping point and results are identical on any number of cores
+   - The user picks the quantity (mean depth by default) and the target (±1% default), with a maximum ion count as a safety cap
 2. **Energy sweeps:** several energies in one run; one table and chart of depth, straggling, damage and sputtering against energy
 3. **Concentration at a dose:** implanted atoms/cm³ and at.% against depth for a fluence; dose to reach a target composition (Sm2Fe17N3 ≈ 13 at.% N); sputtering-limited retention warning
 4. **Measured-profile overlay:** load a measured depth profile (CSV, e.g. SIMS) and plot it with the simulation

@@ -4,17 +4,50 @@
  * Ions are handed out in batches by index; batch sizes adapt so each takes
  * about a quarter of a second. Every ion has its own random stream, so the
  * result is the same whatever the number of cores, batch sizes or pauses.
+ *
+ * Auto-stop: the run pauses dispatching at fixed checkpoints (1,000 ions, then
+ * a count predicted from the precision so far). At a checkpoint exactly ions
+ * 0..K-1 are done, so the decision, the stopping point and the results are the
+ * same on any number of cores.
  */
 import { callEngine } from './client';
-import type { MergedResult, SimConfig } from './protocol';
+import type { MergedResult, SimConfig, Summary } from './protocol';
 import type { SimWorkerIn, SimWorkerOut } from './simWorker';
 
 export type RunState = 'starting' | 'running' | 'pausing' | 'paused' | 'finished' | 'stopped' | 'error';
 
+/** Results that auto-stop can target. */
+export type PrecisionQuantity = 'meanDepthNm' | 'straggleNm' | 'vacanciesPerIon' | 'sputterYield';
+
+export interface AutoStop {
+  quantity: PrecisionQuantity;
+  /** Target relative standard error, e.g. 0.01 for ±1%. */
+  relative: number;
+}
+
+/** Relative standard error of a result, or null if it can't be judged yet (zero value). */
+export function relativeError(s: Summary, q: PrecisionQuantity): number | null {
+  const v = Math.abs(s[q]);
+  return v > 0 ? s.errors[q] / v : null;
+}
+
+export const FIRST_CHECKPOINT = 1000;
+
+/** Next checkpoint: enough ions for the target if errors fall as 1/√n, at least 25% more, at most 8×, rounded up to 2 significant figures. */
+export function nextCheckpoint(done: number, rel: number | null, target: number, cap: number): number {
+  const needed = rel === null ? done * 2 : done * (rel / target) ** 2 * 1.1;
+  const raw = Math.min(done * 8, Math.max(done * 1.25, needed));
+  const mag = 10 ** Math.max(0, Math.floor(Math.log10(raw)) - 1);
+  return Math.min(cap, Math.ceil(raw / mag) * mag);
+}
+
 export interface RunProgress {
   state: RunState;
   done: number;
+  /** Ions this run is currently heading for (the next checkpoint with auto-stop). */
   total: number;
+  /** Auto-stop status: target, latest relative error at a checkpoint, and the ion cap. */
+  autoStop?: { quantity: PrecisionQuantity; relative: number; current: number | null; cap: number; reached: boolean };
   workers: number;
   elapsedMs: number;
   ionsPerSecond: number;
@@ -46,6 +79,12 @@ export class SimulationRunner {
   private timer: ReturnType<typeof setInterval> | undefined;
   private inflight: Promise<void> | null = null;
   private disposed = false;
+  /** Dispatch only ions below this (the next checkpoint; = total without auto-stop). */
+  private limit: number;
+  private checking = false;
+  private latest: MergedResult | null = null;
+  private currentRel: number | null = null;
+  private reached = false;
 
   constructor(
     private config: SimConfig,
@@ -53,7 +92,10 @@ export class SimulationRunner {
     private onProgress: (p: RunProgress) => void,
     private onResult: (r: MergedResult) => void,
     private workerCount = defaultWorkerCount(),
-  ) {}
+    private autoStop: AutoStop | null = null,
+  ) {
+    this.limit = autoStop ? Math.min(total, FIRST_CHECKPOINT) : total;
+  }
 
   start() {
     const json = JSON.stringify(this.config);
@@ -112,7 +154,7 @@ export class SimulationRunner {
     if (this.state === 'running') this.setState('pausing');
     await this.waitIdle();
     await this.refresh(true);
-    this.setState(this.done >= this.total ? 'finished' : 'stopped');
+    this.setState(this.done >= this.total || this.reached ? 'finished' : 'stopped');
     this.dispose();
   }
 
@@ -123,8 +165,8 @@ export class SimulationRunner {
   }
 
   private dispatch(slot: Slot) {
-    if (this.state !== 'running' || slot.busy || this.next >= this.total) return;
-    const count = Math.min(slot.batch, this.total - this.next);
+    if (this.state !== 'running' || slot.busy || this.next >= this.limit) return;
+    const count = Math.min(slot.batch, this.limit - this.next);
     const msg: SimWorkerIn = { type: 'run', start: this.next, count };
     this.next += count;
     slot.busy = true;
@@ -137,7 +179,11 @@ export class SimulationRunner {
       this.emit();
       return;
     }
-    if (this.done >= this.total && this.state !== 'finished') {
+    if (this.done >= this.limit && this.limit < this.total && !this.checking && !this.reached) {
+      void this.checkpoint();
+    } else if (this.checking) {
+      this.emit();
+    } else if ((this.done >= this.total || this.reached) && this.state !== 'finished') {
       this.accumulateTime();
       void this.refresh(true).then(() => {
         this.setState('finished');
@@ -148,6 +194,35 @@ export class SimulationRunner {
       void this.refresh(true).then(() => this.setState('paused'));
     } else {
       this.emit();
+    }
+  }
+
+  /** All ions below the checkpoint are done: judge the precision, then finish or carry on. */
+  private async checkpoint() {
+    this.checking = true;
+    try {
+      await this.refresh(true);
+      if (this.disposed || !this.latest || !this.autoStop) return;
+      const { quantity, relative } = this.autoStop;
+      this.currentRel = relativeError(this.latest.summary, quantity);
+      if (this.currentRel !== null && this.currentRel <= relative) {
+        this.reached = true;
+      } else {
+        this.limit = nextCheckpoint(this.done, this.currentRel, relative, this.total);
+      }
+    } finally {
+      this.checking = false;
+    }
+    if (this.reached) {
+      this.accumulateTime();
+      this.setState('finished');
+      this.dispose();
+    } else if (this.state === 'pausing') {
+      this.accumulateTime();
+      this.setState('paused');
+    } else {
+      this.slots.forEach((s) => this.dispatch(s));
+      this.checkIdle();
     }
   }
 
@@ -188,6 +263,7 @@ export class SimulationRunner {
         ),
       );
       const merged = await callEngine('mergeTallies', jsons);
+      this.latest = merged;
       if (!this.disposed) this.onResult(merged);
     } catch (e) {
       this.fail(e instanceof Error ? e.message : String(e));
@@ -219,7 +295,8 @@ export class SimulationRunner {
     this.onProgress({
       state: this.state,
       done: this.done,
-      total: this.total,
+      total: this.reached ? this.done : this.limit,
+      autoStop: this.autoStop ? { ...this.autoStop, current: this.currentRel, cap: this.total, reached: this.reached } : undefined,
       workers: this.workerCount,
       elapsedMs: elapsed,
       ionsPerSecond: elapsed > 0 ? (this.done / elapsed) * 1000 : 0,

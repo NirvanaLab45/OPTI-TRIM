@@ -144,6 +144,26 @@ export interface Summary {
   };
   energyBalanceError: number;
   collisionsPerIon: number;
+  /** Statistical uncertainty (1σ standard error) of each result, same units. */
+  errors: SummaryErrors;
+}
+
+/** Mirrors engine/src/tally.rs Errors. */
+export interface SummaryErrors {
+  meanDepthNm: number;
+  straggleNm: number;
+  lateralStraggleNm: number;
+  meanRadialNm: number;
+  stoppedFraction: number;
+  backscatterFraction: number;
+  transmitFraction: number;
+  sputterYield: number;
+  vacanciesPerIon: number;
+  replacementsPerIon: number;
+  interstitialsPerIon: number;
+  nrtDisplacementsPerIon: number;
+  arcDisplacementsPerIon: number | null;
+  damageEnergyPerIon: number;
 }
 
 export interface MergedResult {

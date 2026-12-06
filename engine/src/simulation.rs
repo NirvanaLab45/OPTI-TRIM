@@ -13,7 +13,7 @@ use crate::electronic::electronic_stopping;
 use crate::elements;
 use crate::potential::{scatter_table, screening_length, E2_EV_ANGSTROM};
 use crate::rng::Rng;
-use crate::tally::{ExitRecord, Tally, Trajectory, MAX_EXITS, MAX_SAMPLES};
+use crate::tally::{per_ion, ExitRecord, Tally, Trajectory, MAX_EXITS, MAX_SAMPLES};
 use crate::target::{EngineError, Material};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
@@ -316,6 +316,7 @@ impl Simulation {
         let mut rng = Rng::for_ion(self.cfg.seed, index);
         t.ions += 1;
         t.energy_in += self.e0;
+        t.begin_ion();
         let record = index < self.cfg.trajectories;
         let mut traj = record.then(|| Trajectory { ion_index: index, ion: vec![[0.0; 3]], recoils: Vec::new() });
         let mut stack = Vec::new();
@@ -331,6 +332,7 @@ impl Simulation {
                 }
             }
         }
+        t.end_ion();
         if let Some(mut tr) = traj {
             decimate(&mut tr.ion, MAX_ION_PATH_POINTS);
             t.trajectories.push(tr);
@@ -410,10 +412,15 @@ impl Simulation {
             if primary && displaced {
                 let target = &self.species[comp.species];
                 let td = damage_energy(transfer, target.z as f64, target.mass);
+                let nrt = nrt_displacements(td, comp.displacement);
                 t.damage_energy[bin] += td;
-                t.nrt_displacements[bin] += nrt_displacements(td, comp.displacement);
+                t.nrt_displacements[bin] += nrt;
+                t.current[per_ion::DAMAGE_ENERGY] += td;
+                t.current[per_ion::NRT] += nrt;
                 if let Some(arc) = &comp.arc {
-                    t.arc_displacements[bin] += arc_displacements(td, arc);
+                    let a = arc_displacements(td, arc);
+                    t.arc_displacements[bin] += a;
+                    t.current[per_ion::ARC] += a;
                 }
             }
 
@@ -422,7 +429,9 @@ impl Simulation {
                     if displaced {
                         let target = &self.species[comp.species];
                         let td = damage_energy(transfer, target.z as f64, target.mass);
-                        t.vacancies[comp.species - 1][bin] += nrt_displacements(td, comp.displacement);
+                        let v = nrt_displacements(td, comp.displacement);
+                        t.vacancies[comp.species - 1][bin] += v;
+                        t.current[per_ion::VACANCIES] += v;
                         t.ionization_recoil[bin] += transfer - td;
                         t.phonon_recoil[bin] += td;
                     } else {
@@ -452,14 +461,17 @@ impl Simulation {
                             let same = self.species[p.species].z == self.species[comp.species].z;
                             if same {
                                 t.replacements[bin] += 1.0;
+                                t.current[per_ion::REPLACEMENTS] += 1.0;
                             } else {
                                 t.vacancies[comp.species - 1][bin] += 1.0;
+                                t.current[per_ion::VACANCIES] += 1.0;
                             }
                             self.deposit_phonon(primary, t, bin, e_after);
                             p.e = 0.0;
                             return self.record_stop(&p, primary, t, same);
                         }
                         t.vacancies[comp.species - 1][bin] += 1.0;
+                        t.current[per_ion::VACANCIES] += 1.0;
                     }
                 }
             }
@@ -493,6 +505,8 @@ impl Simulation {
             t.range_hist[bin] += 1.0;
             t.sum_depth += x;
             t.sum_depth2 += x * x;
+            t.sum_depth3 += x * x * x;
+            t.sum_depth4 += (x * x) * (x * x);
             t.sum_lateral += y;
             t.sum_lateral2 += y * y;
             let r = (y * y + z * z).sqrt();
@@ -503,6 +517,7 @@ impl Simulation {
             t.radial[bin] += r;
         } else if p.displaced && !replacement {
             t.interstitials[bin] += 1.0;
+            t.current[per_ion::INTERSTITIALS] += 1.0;
         }
     }
 
@@ -521,6 +536,7 @@ impl Simulation {
         let es = self.species[p.species].surface_binding;
         if p.e * p.dir[0] * p.dir[0] > es {
             t.sputtered[p.species - 1] += 1.0;
+            t.current[per_ion::SPUTTERED] += 1.0;
             t.sputter_energy += p.e - es;
             t.surface_binding_loss += es;
             if t.sputter_exits.len() < MAX_EXITS {
@@ -538,6 +554,7 @@ impl Simulation {
             t.phonon_recoil[0] += p.e;
             if p.displaced {
                 t.interstitials[0] += 1.0;
+                t.current[per_ion::INTERSTITIALS] += 1.0;
             }
         }
     }
@@ -663,6 +680,36 @@ mod tests {
         assert_eq!(whole.collisions, parts.collisions);
         assert!((whole.sum_depth - parts.sum_depth).abs() < 1e-9 * whole.sum_depth.abs().max(1.0));
         assert_eq!(whole.vacancies, parts.vacancies);
+    }
+
+    /// The reported standard errors match the actual scatter of results
+    /// between independent runs (different seeds).
+    #[test]
+    fn error_bars_match_run_to_run_scatter() {
+        let runs = 40;
+        let ions = 150;
+        let mut values: Vec<[f64; 5]> = Vec::new();
+        let mut errors: Vec<[f64; 5]> = Vec::new();
+        for seed in 0..runs {
+            let mut c = config(18, 3.0, "Cu", None, 30.0, DamageMode::Full);
+            c.seed = 1000 + seed;
+            c.trajectories = 0;
+            let s = Simulation::new(c).unwrap().run(0, ions).summary();
+            let e = &s.errors;
+            values.push([s.mean_depth_nm, s.straggle_nm, s.vacancies_per_ion, s.sputter_yield, s.backscatter_fraction]);
+            errors.push([e.mean_depth_nm, e.straggle_nm, e.vacancies_per_ion, e.sputter_yield, e.backscatter_fraction]);
+        }
+        let names = ["mean depth", "straggling", "vacancies", "sputter yield", "backscatter"];
+        for k in 0..5 {
+            let n = runs as f64;
+            let mean = values.iter().map(|v| v[k]).sum::<f64>() / n;
+            let scatter = (values.iter().map(|v| (v[k] - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
+            let reported = errors.iter().map(|e| e[k]).sum::<f64>() / n;
+            let ratio = reported / scatter;
+            eprintln!("{}: reported {reported:.4}, actual scatter {scatter:.4}, ratio {ratio:.2}", names[k]);
+            // 40 runs pin the scatter to about ±11%; allow ±35%.
+            assert!((0.65..1.35).contains(&ratio), "{}: reported error {reported:.4} vs scatter {scatter:.4} (ratio {ratio:.2})", names[k]);
+        }
     }
 
     #[test]

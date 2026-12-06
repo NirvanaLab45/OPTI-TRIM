@@ -89,8 +89,17 @@ export const HELP = {
   ions: {
     title: 'Number of ions',
     body: [
-      'More ions give smoother results. Statistical noise falls as one over the square root of the number: 1,000 ions give about 3% noise on a total, 10,000 about 1%.',
+      'More ions give more precise results. Statistical noise falls as one over the square root of the number: four times the ions halves the noise.',
       'Depth profiles need more ions than averages, because each depth bin gets only a share of them. You can stop a run early and keep what has been computed.',
+      'With "Stop when precise enough" on, this is the most ions the run will use.',
+    ],
+  },
+  autoStop: {
+    title: 'Stop when precise enough',
+    body: [
+      'Instead of a fixed number of ions, choose a result and how precise it must be, for example the mean depth to ±1%. The run checks after 1,000 ions, estimates how many more it needs, and stops as soon as the target is met (or at the maximum number of ions).',
+      'The ± values are statistical uncertainties (one standard error): if you repeated the run with a different random seed, the result would usually land within that range. They don’t include uncertainty in the physics, such as stopping powers (a few percent), so going much below ±1% rarely helps.',
+      'The stopping point is checked at fixed ion counts, so the same settings and seed always stop at the same place with the same result.',
     ],
   },
   seed: {
@@ -105,6 +114,7 @@ export const HELP = {
     body: [
       'Mean depth is the average depth where ions come to rest. Straggling is the spread around it (one standard deviation), so about two thirds of ions stop within mean ± straggling.',
       'Lateral spread is how far ions drift sideways from the point where they entered.',
+      'Don’t confuse the two kinds of ±. Straggling is a real spread: individual ions stop at different depths. The small ± after each result is the statistical uncertainty of that result, which shrinks as you run more ions.',
     ],
   },
   vacancies: {

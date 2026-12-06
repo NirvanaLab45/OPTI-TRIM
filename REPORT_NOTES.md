@@ -1,0 +1,110 @@
+# Notes for the final report
+
+Things found along the way, to include in the final report.
+
+## 1. Layer width in earlier SRIM runs did not match the real film (found 2026-12-06)
+
+**What happened:** The real Sm2Fe17 film is 200 nm thick (per the graduate student who worked on the project before). In SRIM, the layer **Width** is the thickness of the simulated material, but earlier runs used a thicker layer:
+
+| Runs | Width used | Should be |
+|---|---|---|
+| N into Sm2Fe17, 10, 20, 30, 40, 50 keV (Oct 2026) | 5000 Å (500 nm) | 2000 Å |
+| N into Sm2Fe17, 80 and 90 keV (Nov 2026, incl. `C:\SRIM\TRIM.IN`) | 3000 Å (300 nm) | 2000 Å |
+| N into Fe, 50 keV | 2000 Å | correct |
+
+The misunderstanding: the 200 nm in the calculation's name was taken as the real thickness and the Width as a separate simulation setting. They are the same thing; only "Plotting Window Depths" is display-only.
+
+**Effect (checked with OPTI-TRIM, 10,000 ions, Quick mode):**
+
+| Case | 200 nm film | Thicker layer | Difference |
+|---|---|---|---|
+| 50 keV (vs 500 nm) | mean depth 67.3 nm, 0% transmitted | identical | none |
+| 90 keV (vs 300 nm) | mean depth 113.2 nm, straggle 45.3 nm, **4.3% transmitted**, 447 vacancies/ion | 117.5 nm, 48.6 nm, 0% transmitted, 450 vacancies/ion | ~4% of ions should leave the film; mean depth of stopped ions 4% lower; damage <1% |
+
+**Conclusion:** No effect on the 10–50 keV results. Small effect at 80–90 keV: about 4% of ions pass through a real 200 nm film into whatever is underneath. Those runs should be repeated at 2000 Å.
+
+**Open question:** What is the film deposited on (substrate)? It should be added as a second layer so ions that pass through the film are tracked.
+
+## 2. Ions that leave the 200 nm film (for "Observations")
+
+**Question raised (2026-12-06):** Should the plotting window go deeper than 200 nm, so the ions that leave the film are recorded?
+
+**Answer:** The plotting window only sets how much depth the graphs show. Ions that exit the back of the film are always counted, as "transmitted". To keep them, tick "Transmitted Ions/Recoils", which writes TRANSMIT.txt with each ion's exit energy and direction. To know where they finally stop, the substrate must be simulated as a second layer. At 90 keV this is about 4% of the ions (see 1), so it may matter for nitrogen that ends up in the substrate or at the film–substrate interface.
+
+## 3. Speed: SRIM-2013 vs OPTI-TRIM (2026-12-06)
+
+Same input on the same laptop: N 90 keV, 7°, 200 nm Sm2Fe17, Quick damage, 10,000 ions.
+
+| Program | Time | How measured |
+|---|---|---|
+| SRIM-2013 (plots on, as normally used) | **16 min 43 s (1,003 s)** | Stopwatch |
+| OPTI-TRIM version 1, one core | **2.7 s** (three runs after SRIM finished: 2.67, 1.88, 2.67 s; 2.85–2.89 s while SRIM was running) | Native engine |
+
+SRIM stopwatch log (total time at each 1,000 ions):
+
+| Ions | Total time | Time for these 1,000 |
+|---|---|---|
+| 1,000 | 1:30 | 90 s |
+| 2,000 | 3:30 | 120 s |
+| 3,000 | 5:12 | 102 s |
+| 4,000 | 7:14 | 122 s |
+| 5,000 | 8:57 | 103 s |
+| 6,000 | 10:30 | 93 s |
+| 7,000 | 12:06 | 96 s |
+| 8,000 | 13:39 | 93 s |
+| 9,000 | 15:11 | 92 s |
+| 10,000 | 16:43 | 92 s |
+
+Average 100 s per 1,000 ions. The rate was uneven for the first 4,000 ions (90–122 s), then steady at 92–96 s. The slower stretch overlapped with OneDrive syncing the moved project folder and with OPTI-TRIM timing runs on the same computer, so the steady ~93 s is probably SRIM's true rate (~15.5 min per 10,000 ions).
+
+Observation: visible pauses in the ion counter during the SRIM run (by eye, not measured). Possible causes, not yet checked: SRIM redrawing its plots, or other programs (e.g. OneDrive syncing) taking processor time.
+
+About **370× faster on one core** (1,003 s vs 2.7 s), before using more cores (the browser app uses up to 8).
+
+## 4. Possibly lost SRIM save files (found 2026-12-06)
+
+**What happened:** SRIM's "Store in SRIM directory (default)" keeps only one saved run in `C:\SRIM` (the *.SAV files that let SRIM reopen or continue a calculation). Each default save overwrites the previous one. Some earlier runs may have been saved this way.
+
+**What is known:**
+- The saved run in `C:\SRIM` is from **Oct 20, 2026** (N 18 keV, "N (18) into Layer 1", 99,999 ions). Any default saves before that were overwritten. No default saves were made after it.
+- This 18 keV run has no folder in `A. SRIM project`; its save files exist only in `C:\SRIM` and in the backup `SRIM-backup-2026-11-24`.
+- **Results files were not affected:** RANGE.txt, VACANCY.txt and the other text outputs copied into the 10–50 keV folders are separate files.
+- Any overwritten run can be recreated by running the same settings again. The cost is the time to rerun it (~15–17 min per 10,000 ions in SRIM at 90 keV, seconds in OPTI-TRIM).
+
+**Exactly which runs were lost is unknown**, since overwritten saves leave no trace.
+
+**Change made:** each run is now saved to its own folder, e.g. `A. SRIM project\90keV_200nm`.
+
+## 5. Version 2, upgrade 1: auto-stop and error bars (done 2026-12-06)
+
+**What it does:** Every result now shows its statistical uncertainty (± one standard error). Optionally ("Stop when precise enough", on by default), the user picks a result and a precision, and the run stops as soon as it is reached, instead of running a fixed number of ions.
+
+**How it works:** After 1,000 ions the program measures the current uncertainty and predicts how many ions are needed (uncertainty falls as 1/√ions), then checks again there. Checks happen at fixed ion counts, so the same settings always stop at the same point with the same result, on any computer.
+
+**Is the ± correct?** Tested by running the same case 40 times with different random seeds and comparing the reported ± with how much the results actually varied:
+
+| Result | Reported ± | Actual run-to-run scatter | Ratio |
+|---|---|---|---|
+| Mean depth | 0.135 nm | 0.133 nm | 1.01 |
+| Straggling | 0.104 nm | 0.095 nm | 1.09 |
+| Vacancies per ion | 0.279 | 0.325 | 0.86 |
+| Sputter yield | 0.434 | 0.440 | 0.99 |
+| Backscattered fraction | 0.0197 | 0.0183 | 1.07 |
+
+(Ar 3 keV → 30 nm Cu, full cascade, 150 ions per run. With 40 runs the scatter itself is known only to about ±11%, so ratios of 0.86–1.09 mean agreement.)
+
+**Research case** (N 90 keV, 7°, 200 nm Sm2Fe17, Quick, in the browser on 8 cores):
+
+| Target | Ions used | Time | Mean depth |
+|---|---|---|---|
+| ±1% | 1,900 | 1.5 s | 113.1 ± 1.1 nm |
+| ±0.5% | 7,500 | 1.2 s | 112.95 ± 0.55 nm |
+| SRIM, fixed 10,000 ions | 10,000 | 16 min 43 s | no uncertainty given |
+
+(The ±0.5% run was faster than the ±1% one because the computer was busier during the first.)
+
+**Point for the report:** 10,000 ions isn't a magic number. For this case 1,900 ions already give the mean depth to ±1%, smaller than the few-percent uncertainty of the stopping powers themselves.
+
+## Questions for the graduate student
+
+1. What substrate is the 200 nm Sm2Fe17 film deposited on, and how thick is it?

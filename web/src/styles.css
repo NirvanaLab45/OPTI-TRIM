@@ -628,6 +628,25 @@ fieldset:disabled {
   display: block;
 }
 
+.checkbox {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 400;
+}
+
+.checkbox input {
+  width: auto;
+  min-height: 0;
+}
+
+.precision-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
 .advanced {
   margin-top: 0.75rem;
 }
