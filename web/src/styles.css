@@ -1340,3 +1340,48 @@ progress {
 .examples select {
   width: 100%;
 }
+
+/* Energy sweep */
+.sweep-panel .results-header {
+  margin-bottom: 0.25rem;
+}
+
+.sweep-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.sweep-table tbody th {
+  text-align: left;
+}
+
+.sweep-table tr[aria-current='true'] {
+  background: var(--surface-2, rgba(127, 127, 127, 0.12));
+}
+
+.button-link {
+  background: none;
+  border: none;
+  color: var(--accent, inherit);
+  text-decoration: underline;
+  padding: 0.25rem;
+  min-height: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button-link:disabled {
+  text-decoration: none;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.sweep-charts {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.sweep-showing {
+  margin: 1rem 0 0.5rem;
+}

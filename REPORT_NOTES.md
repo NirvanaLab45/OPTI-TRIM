@@ -21,7 +21,7 @@ The misunderstanding: the 200 nm in the calculation's name was taken as the real
 | 50 keV (vs 500 nm) | mean depth 67.3 nm, 0% transmitted | identical | none |
 | 90 keV (vs 300 nm) | mean depth 113.2 nm, straggle 45.3 nm, **4.3% transmitted**, 447 vacancies/ion | 117.5 nm, 48.6 nm, 0% transmitted, 450 vacancies/ion | ~4% of ions should leave the film; mean depth of stopped ions 4% lower; damage <1% |
 
-**Conclusion:** No effect on the 10–50 keV results. Small effect at 80–90 keV: about 4% of ions pass through a real 200 nm film into whatever is underneath. Those runs should be repeated at 2000 Å.
+**Conclusion:** No effect on the 10–50 keV results. Small effect at 80–90 keV: a few percent of ions pass through a real 200 nm film into whatever is underneath (OPTI-TRIM 4.4%, SRIM 1.2%; see section 7). Those runs should be repeated at 2000 Å.
 
 **Open question:** What is the film deposited on (substrate)? It should be added as a second layer so ions that pass through the film are tracked.
 
@@ -104,6 +104,33 @@ About **370× faster on one core** (1,003 s vs 2.7 s), before using more cores (
 (The ±0.5% run was faster than the ±1% one because the computer was busier during the first.)
 
 **Point for the report:** 10,000 ions isn't a magic number. For this case 1,900 ions already give the mean depth to ±1%, smaller than the few-percent uncertainty of the stopping powers themselves.
+
+## 6. Version 2, upgrade 2: energy sweeps (done 2026-12-06)
+
+**What it does:** Tick "Sweep several energies", type a list ("10, 20, 50") or a range ("10-90 by 10"), and the program runs every energy one after another with the same settings (and the same precision target). The results come out as one table with ± uncertainties, three charts against energy (depth/straggling/lateral spread; damage; stopped/backscattered/through), and one CSV file. "Show" on any row opens that energy's full results.
+
+**Research case:** N into 200 nm Sm2Fe17, 7°, Quick, 10–90 keV in steps of 10, each to ±1% on the mean depth: **all 9 energies in 10.6 s** in the browser. The equivalent SRIM work is 9 separate runs, set up by hand (~15 min each at 10,000 ions).
+
+## 7. OPTI-TRIM vs SRIM-2013: the same cases compared (2026-12-06)
+
+SRIM values come from the user's own runs: 10–50 keV from the TDATA.txt files in `A. SRIM project` (2,000 ions each, 500 nm layer, 7.9 g/cm³), and 90 keV from the saved run in `90keV_200nm` (10,000 ions, 200 nm). SRIM gives no uncertainty; the ± shown for SRIM is computed here as straggling/√ions. OPTI-TRIM: 7.89 g/cm³, 200 nm, 7°, Quick, run to ±1% (±0.5% at 90 keV). The layer thickness and the 0.1% density difference don't matter at 10–50 keV (see section 1).
+
+| Energy | SRIM mean depth (nm) | OPTI-TRIM mean depth (nm) | Difference | SRIM straggling (nm) | OPTI-TRIM straggling (nm) |
+|---|---|---|---|---|---|
+| 10 keV | 15.40 ± 0.19 | 16.11 ± 0.15 | +4.6% | 8.28 | 8.73 ± 0.11 |
+| 20 keV | 28.21 ± 0.33 | 28.71 ± 0.27 | +1.8% | 14.61 | 14.99 ± 0.17 |
+| 30 keV | 40.01 ± 0.44 | 41.02 ± 0.38 | +2.5% | 19.84 | 20.50 ± 0.23 |
+| 40 keV | 51.94 ± 0.56 | 53.60 ± 0.50 | +3.2% | 25.02 | 26.19 ± 0.31 |
+| 50 keV | 64.58 ± 0.67 | 67.41 ± 0.64 | +4.4% | 29.76 | 30.93 ± 0.38 |
+| 90 keV (200 nm film) | 106.5 ± 0.4 | 112.95 ± 0.55 | +6.1% | 42.8 | 45.28 ± 0.31 |
+
+Other 90 keV results (SRIM vs OPTI-TRIM): vacancies per ion 424.6 vs 446.5 ± 1.2 (+5%); backscattered 3.59 ± 0.19% vs 3.85 ± 0.22% (agree); **passed through the film 1.22 ± 0.11% vs 4.44 ± 0.24%**.
+
+**What this shows:**
+- The two programs agree to within 2–6%. OPTI-TRIM puts nitrogen consistently slightly deeper. The gap is larger than the statistical uncertainty at most energies, so it is a real difference between the programs' physics (mainly their electronic stopping powers for N in Sm and Fe), not noise.
+- A few percent is typical of how uncertain stopping powers are for heavy ions at these energies, so the data can't yet say which program is closer to reality. A measured nitrogen depth profile (upgrade 5) would settle it.
+- The fraction passing through the 200 nm film is very sensitive to the range (it depends on the tail of the distribution): a 6% deeper range gives 4.4% instead of 1.2% transmitted. The earlier "about 4%" in section 1 is OPTI-TRIM's figure; SRIM's is 1.2%.
+- SRIM's earlier 10–50 keV runs used only **2,000 ions** each, giving ±1.0–1.2% on the mean depth. That is about the same precision as OPTI-TRIM's ±1% auto-stop, so 2,000 ions was a reasonable choice for averages.
 
 ## Questions for the graduate student
 

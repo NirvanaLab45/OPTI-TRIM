@@ -9,6 +9,7 @@ import SettingsPanel, { NARROW_QUERY } from './SettingsPanel';
 import TrajectoryView from './TrajectoryView';
 import { LabelRow } from './Help';
 import CascadeView3D from './CascadeView3D';
+import SweepResults, { parseEnergyList, sweepCsv, type SweepRow } from './SweepResults';
 import { exportCanvas } from '../chartExport';
 import { makeZip } from '../zip';
 
@@ -182,6 +183,12 @@ export default function SimulationPage() {
   const [autoStop, setAutoStop] = useState(true);
   const [precisionQty, setPrecisionQty] = useState<PrecisionQuantity>('meanDepthNm');
   const [precisionPct, setPrecisionPct] = useState('1');
+  // Energy sweep: run a list of energies one after another with the same settings.
+  const [sweepOn, setSweepOn] = useState(false);
+  const [sweepText, setSweepText] = useState('10-90 by 10');
+  const [sweep, setSweep] = useState<{ base: SimConfig; rows: SweepRow[]; current: number | null; pending: number[] } | null>(null);
+  const [shownRow, setShownRow] = useState<number | null>(null);
+  const sweepCancel = useRef(false);
   // Ion fluence for converting displacements to dpa (ions/cm²); changes need no re-run.
   const [fluence, setFluence] = useState('1e15');
   // Binding energies imported from a TRIM.IN (null = OPTI-TRIM defaults).
@@ -216,7 +223,7 @@ export default function SimulationPage() {
   const configRef = useRef<SimConfig | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), autoStop: useId(), precisionQty: useId(), precisionPct: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId(), pathView: useId(), example: useId() };
+  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), autoStop: useId(), precisionQty: useId(), precisionPct: useId(), sweepOn: useId(), sweepText: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId(), pathView: useId(), example: useId() };
 
   useEffect(() => {
     callEngine('elementTable').then(setElements).catch((e: Error) => setFormError(e.message));
@@ -296,8 +303,9 @@ export default function SimulationPage() {
     }
   }
 
-  function buildConfig(): SimConfig | string {
-    if (!(energyKeV > 0)) return 'Enter an ion energy above zero.';
+  function buildConfig(energyOverrideKeV?: number): SimConfig | string {
+    const eKeV = energyOverrideKeV ?? energyKeV;
+    if (!(eKeV > 0)) return 'Enter an ion energy above zero.';
     const mass = ionMass.trim() === '' ? undefined : parseNumber(ionMass);
     if (mass === null || (mass !== undefined && mass <= 0)) return 'The ion mass must be a positive number, or blank for the default.';
     const a = parseNumber(angle);
@@ -324,7 +332,7 @@ export default function SimulationPage() {
     return {
       ionZ,
       ionMass: mass,
-      energyKeV,
+      energyKeV: eKeV,
       angleDeg: a,
       layers: out,
       mode,
@@ -336,7 +344,16 @@ export default function SimulationPage() {
   }
 
   function run() {
-    const config = buildConfig();
+    let energies: number[] | null = null;
+    if (sweepOn) {
+      const parsed = parseEnergyList(sweepText, energyUnit);
+      if (typeof parsed === 'string') {
+        setFormError(`Energy sweep: ${parsed}`);
+        return;
+      }
+      energies = parsed;
+    }
+    const config = buildConfig(energies?.[0]);
     if (typeof config === 'string') {
       setFormError(config);
       return;
@@ -347,24 +364,82 @@ export default function SimulationPage() {
       return;
     }
     setFormError(null);
-    runner.current?.dispose();
     setResult(null);
-    configRef.current = config;
-    const r = new SimulationRunner(
-      config,
-      Number(ions),
-      (p) => setProgress(p),
-      (data) => setResult({ data, config }),
-      undefined,
-      autoStop ? { quantity: precisionQty, relative: Number(precisionPct) / 100 } : null,
-    );
-    runner.current = r;
-    r.start();
+    sweepCancel.current = false;
+    if (energies) {
+      setShownRow(null);
+      runSweepStep(config, energies, 0, []);
+    } else {
+      setSweep(null);
+      startRunner(config);
+    }
     // On a phone, make room for the live results: fold the settings and show the results.
     if (matchMedia(NARROW_QUERY).matches) {
       setCollapsed(true);
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     }
+  }
+
+  /** Starts one simulation; onEnd runs once when it finishes, stops or fails. */
+  function startRunner(config: SimConfig, onEnd?: (state: RunProgress['state'], last: MergedResult | null, seconds: number, reached: boolean) => void) {
+    runner.current?.dispose();
+    configRef.current = config;
+    let last: MergedResult | null = null;
+    let ended = false;
+    const r = new SimulationRunner(
+      config,
+      Number(ions),
+      (p) => {
+        setProgress(p);
+        if (!ended && (p.state === 'finished' || p.state === 'stopped' || p.state === 'error')) {
+          ended = true;
+          onEnd?.(p.state, last, p.elapsedMs / 1000, !!p.autoStop?.reached);
+        }
+      },
+      (data) => {
+        last = data;
+        setResult({ data, config });
+      },
+      undefined,
+      autoStop ? { quantity: precisionQty, relative: Number(precisionPct) / 100 } : null,
+    );
+    runner.current = r;
+    r.start();
+  }
+
+  /** Runs energy i of a sweep, records it, then moves on to the next. */
+  function runSweepStep(base: SimConfig, energies: number[], i: number, rows: SweepRow[]) {
+    if (i >= energies.length || sweepCancel.current) {
+      setSweep((sw) => sw && { ...sw, current: null, pending: [] });
+      return;
+    }
+    const config = { ...base, energyKeV: energies[i] };
+    setSweep({ base, rows, current: energies[i], pending: energies.slice(i + 1) });
+    startRunner(config, (state, last, seconds, reached) => {
+      const next = last ? [...rows, { energyKeV: energies[i], seconds, reachedTarget: reached, data: last }] : rows;
+      if (state !== 'finished' || sweepCancel.current) {
+        setSweep({ base, rows: next, current: null, pending: [] });
+        return;
+      }
+      setSweep({ base, rows: next, current: null, pending: energies.slice(i + 1) });
+      // Start the next energy after this runner has finished shutting down.
+      setTimeout(() => runSweepStep(base, energies, i + 1, next), 0);
+    });
+  }
+
+  function showSweepRow(i: number) {
+    if (!sweep) return;
+    const row = sweep.rows[i];
+    setShownRow(i);
+    setResult({ data: row.data, config: { ...sweep.base, energyKeV: row.energyKeV } });
+  }
+
+  function downloadSweep() {
+    if (!sweep) return;
+    const b = sweep.base;
+    const name = elements.find((e) => e.z === b.ionZ)?.name ?? 'ion';
+    const describe = `${name} at ${b.angleDeg}° into ${b.layers.map((l) => `${l.formula} ${formatLength(l.thicknessNm)}`).join(' / ')}, ${b.mode === 'full' ? 'full cascade' : 'quick (NRT)'}, seed ${b.seed}`;
+    download(`opti-trim_energy_sweep_${b.layers.map((l) => l.formula).join('-')}.csv`, sweepCsv(sweep.rows, b.mode === 'full', describe), 'text/csv;charset=utf-8');
   }
 
   const view = useMemo(() => {
@@ -540,7 +615,7 @@ export default function SimulationPage() {
     <div className="calculator">
       <SettingsPanel
         title="Settings"
-        summary={`${ion?.name ?? 'Ion'}, ${energy} ${energyUnit}, ${angle}° into ${layers.map((l) => `${l.formula.trim() || '?'} ${l.thickness} ${l.unit}`).join(' / ')}; ${autoStop ? `until ${PRECISION_QUANTITIES.find((q) => q.id === precisionQty)!.label.toLowerCase()} ±${precisionPct}% (max ${Number(ions).toLocaleString()} ions)` : `${Number(ions).toLocaleString()} ions`}`}
+        summary={`${ion?.name ?? 'Ion'}, ${sweepOn ? `${sweepText} ${energyUnit} (sweep)` : `${energy} ${energyUnit}`}, ${angle}° into ${layers.map((l) => `${l.formula.trim() || '?'} ${l.thickness} ${l.unit}`).join(' / ')}; ${autoStop ? `until ${PRECISION_QUANTITIES.find((q) => q.id === precisionQty)!.label.toLowerCase()} ±${precisionPct}% (max ${Number(ions).toLocaleString()} ions)` : `${Number(ions).toLocaleString()} ions`}`}
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
         onSubmit={(e) => {
@@ -573,7 +648,14 @@ export default function SimulationPage() {
                 </button>
               )}
               {(running || paused) && (
-                <button type="button" className="button-secondary" onClick={() => void runner.current?.stop()}>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => {
+                    sweepCancel.current = true;
+                    void runner.current?.stop();
+                  }}
+                >
                   Stop
                 </button>
               )}
@@ -671,13 +753,33 @@ export default function SimulationPage() {
             <label htmlFor={ids.energy}>Energy</label>
           </LabelRow>
           <div className="input-with-unit">
-            <input id={ids.energy} type="number" step="any" min="0" inputMode="decimal" value={energy} onChange={(e) => setEnergy(e.target.value)} />
+            <input id={ids.energy} type="number" step="any" min="0" inputMode="decimal" value={energy} onChange={(e) => setEnergy(e.target.value)} disabled={sweepOn} />
             <select aria-label="Energy unit" value={energyUnit} onChange={(e) => setEnergyUnit(e.target.value as EnergyUnitId)}>
               {ENERGY_UNITS.map((u) => (
                 <option key={u.id} value={u.id}>{u.id}</option>
               ))}
             </select>
           </div>
+          <LabelRow topic="sweep">
+            <label className="checkbox" htmlFor={ids.sweepOn}>
+              <input id={ids.sweepOn} type="checkbox" checked={sweepOn} onChange={(e) => setSweepOn(e.target.checked)} />
+              <span>Sweep several energies</span>
+            </label>
+          </LabelRow>
+          {sweepOn && (
+            <>
+              <label htmlFor={ids.sweepText}>Energies ({energyUnit})</label>
+              <input id={ids.sweepText} type="text" autoComplete="off" spellCheck={false} value={sweepText} onChange={(e) => setSweepText(e.target.value)} aria-describedby={`${ids.sweepText}-h`} />
+              <p id={`${ids.sweepText}-h`} className="hint">
+                {(() => {
+                  const p = parseEnergyList(sweepText, energyUnit);
+                  return typeof p === 'string'
+                    ? `For example 10, 20, 50 or 10-90 by 10. ${sweepText.trim() ? p : ''}`
+                    : `${p.length} energies, run one after another: ${p.map((e) => formatEnergy(e)).join(', ')}.`;
+                })()}
+              </p>
+            </>
+          )}
           <LabelRow topic="angle">
             <label htmlFor={ids.angle}>Angle of incidence (degrees)</label>
           </LabelRow>
@@ -850,8 +952,24 @@ export default function SimulationPage() {
           </div>
         )}
 
+        {sweep && (
+          <SweepResults
+            rows={sweep.rows}
+            pending={sweep.current !== null ? [sweep.current, ...sweep.pending] : sweep.pending}
+            full={sweep.base.mode === 'full'}
+            running={running || paused || sweep.current !== null}
+            shown={sweep.current === null ? shownRow : null}
+            onShow={showSweepRow}
+            onDownload={downloadSweep}
+          />
+        )}
         {view && result && (
           <>
+            {sweep && (
+              <h3 className="sweep-showing">
+                {sweep.current !== null ? `Now running: ${formatEnergy(result.config.energyKeV)}` : `All results for ${formatEnergy(result.config.energyKeV)}`}
+              </h3>
+            )}
             <p className="plain-summary">{plainSummary(result.config, view.summary, view.tally, elements.find((e) => e.z === result.config.ionZ)?.name ?? 'ion')}</p>
             <dl className="tiles">
               <div className="tile">

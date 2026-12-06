@@ -94,6 +94,14 @@ export const HELP = {
       'With "Stop when precise enough" on, this is the most ions the run will use.',
     ],
   },
+  sweep: {
+    title: 'Energy sweep',
+    body: [
+      'Runs the same ion and target at several energies, one after another, and collects the results in one table and set of charts: depth, spread, damage and where the ions end up, each with its uncertainty.',
+      'Type energies separated by commas (10, 20, 50) or a range (10-90 by 10), in the unit chosen next to Energy. With "Stop when precise enough" on, each energy runs until it reaches the same precision.',
+      'Press Show on any row to see all of that energy’s results and charts. Sweep table (CSV) saves the table, with uncertainties in their own columns, for a spreadsheet.',
+    ],
+  },
   autoStop: {
     title: 'Stop when precise enough',
     body: [
