@@ -181,6 +181,27 @@ Motivation (from this project): SRIM lost work when TRIM was closed before savin
 
 Versions 1 and 2 are both kept (tags `v1.0` and `v2.0`), with built copies in the `OPTI-TRIM demo` folder for side-by-side comparison.
 
+## 11. Nitrogen recipe for the 200 nm Sm2Fe17 film (week 12 deliverable, done 2026-12-06)
+
+**Goal:** a few energies and doses that give a uniform N profile, within 20% of Sm2Fe17N3 (3 N per formula unit: 1.14×10²² N/cm³, 13.6 at.%), through the 200 nm film.
+
+**Method (OPTI-TRIM, Quick mode, 7°, 7.89 g/cm³, 200 nm film with nothing behind it):** simulated 23 energies from 3 to 200 keV (100,000 ions each, 5 nm depth bins), then found the non-negative doses that minimize the largest deviation from 13.6 at.% between 5 and 195 nm, for every combination of 3 to 6 energies. Concentrations add (static, "as-implanted" model): at.% = C/(n + C). Energies were limited to 120 keV; allowing up to 200 keV gives no better recipe (17.9% vs 18.2%) and wastes more N into the substrate. Tool: `engine/examples/depth_profile.rs`.
+
+| Energy | Dose (N/cm²) |
+|---|---|
+| 10 keV | 2.0×10¹⁶ |
+| 40 keV | 5.9×10¹⁶ |
+| 120 keV | 2.26×10¹⁷ |
+| **Total** | **3.05×10¹⁷** |
+
+**Check (independent runs, different random seed, 200,000 ions per energy):** 11.2–16.2 at.% from 5 to 195 nm (largest deviation 18.7%, within the 20% goal); film average 13.7 at.%. The first 5 nm (7.3 at.%) and last 5 nm (6.4 at.%) are low: the surface because ions don't stop right at the surface, the back because nothing behind the film scatters ions back into it. Of the N implanted, 75% stays in the film, 20% passes into the substrate (mostly from 120 keV) and 5% backscatters.
+
+**Caveats:**
+- Sputtering is not included. At these doses it removes roughly 10 nm or more of the surface (about 10 nm per 10¹⁷ N/cm² at 90 keV, §8), which shifts the profile toward the surface; a dynamic code (e.g. SDTrimSP or TRI3DYN) or a sputter correction would be needed for a final recipe.
+- No diffusion (the sample must not be heated much: Sm2Fe17N3 decomposes above about 720 K), and no swelling as N is added.
+- OPTI-TRIM ranges are 2–6% deeper than SRIM's (§7), so the same recipe in SRIM would sit slightly shallower; spot-check the three energies in SRIM.
+- The substrate is still unknown; with a substrate behind the film, the last few nm would fill in a little.
+
 ## Questions for the graduate student
 
 1. What substrate is the 200 nm Sm2Fe17 film deposited on, and how thick is it?
