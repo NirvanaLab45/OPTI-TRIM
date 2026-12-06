@@ -169,6 +169,18 @@ Each collision needs the angle the ion turns through. Version 1 worked it out wi
 
 Results (mean depth, straggling, vacancies, sputtering, backscatter, transmission) are the same to every printed digit, so the speed-up changes no physics. With this, SRIM-2013 (16 min 43 s for 10,000 ions, §3) is about 670× slower than OPTI-TRIM on one core.
 
+## 10. Version 2, upgrades 6–8: saving, SRIM inputs, interface (done 2026-12-06)
+
+Motivation (from this project): SRIM lost work when TRIM was closed before saving, "Save" could overwrite the default save file (see §4), and it was hard to keep runs organized in folders.
+
+- Every run is saved automatically while it runs and when it ends; at most 15 s of work can be lost.
+- A stopped or interrupted run can be continued. Test: stopped at 18,901 ions and continued to 40,000 gave exactly the same results as an uninterrupted 40,000-ion run; a run cut off by reloading the page at 349,260 ions was reopened and continued to 400,000.
+- With a project folder chosen (Chrome/Edge), each run is written to its own dated folder with a plain-text summary, CSV, TRIM.IN and SRIM-format files.
+- SRIM's per-element displacement and surface binding energies, lattice binding energy and run name are now on the form. Check: doubling Si's displacement energy (15 → 30 eV) halved the NRT vacancies (306.7 → 150.6 per ion), as the NRT formula predicts.
+- The interface was kept deliberately plain and close to version 1.
+
+Versions 1 and 2 are both kept (tags `v1.0` and `v2.0`), with built copies in the `OPTI-TRIM demo` folder for side-by-side comparison.
+
 ## Questions for the graduate student
 
 1. What substrate is the 200 nm Sm2Fe17 film deposited on, and how thick is it?

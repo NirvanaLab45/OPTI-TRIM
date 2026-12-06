@@ -84,7 +84,7 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        {engine} · Stopping data validated against NIST PSTAR/ASTAR · MIT License
+        OPTI-TRIM version 2 · {engine} · Stopping data validated against NIST PSTAR/ASTAR · MIT License
       </footer>
     </div>
   );

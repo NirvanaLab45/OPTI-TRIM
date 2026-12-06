@@ -1161,7 +1161,7 @@ export default function SimulationPage() {
         <div className="results-header">
           <h2 id="sim-results-heading">Simulation</h2>
           <div className="download-buttons">
-            <button type="button" className="button-secondary" onClick={saveProjectFile} disabled={!view && !sweep?.rows.length} title="One file with the settings and all results; open it later from Saved runs, in any folder you like">
+            <button type="button" onClick={saveProjectFile} disabled={!view && !sweep?.rows.length} title="One file with the settings and all results; open it later from Saved runs, in any folder you like">
               Save project file
             </button>
             <button type="button" className="button-secondary" onClick={downloadCsv} disabled={!view}>Depth profiles (CSV)</button>

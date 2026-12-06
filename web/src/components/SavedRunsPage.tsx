@@ -80,47 +80,6 @@ export default function SavedRunsPage() {
 
   return (
     <div className="saved-page">
-      <section className="card" aria-labelledby={folderHeadingId}>
-        <h2 id={folderHeadingId}>Where runs are saved</h2>
-        <p>
-          Every run is saved in this browser automatically, while it runs and when it ends, so closing the page never means running it again.
-          A run that was stopped or cut short can be opened and continued with more ions.
-        </p>
-        {folderSupported ? (
-          <>
-            {folder ? (
-              <p>
-                Project folder: <strong>{folder.name}</strong>. Each run is also written there in its own folder, with a summary, spreadsheet (CSV)
-                files, the settings as TRIM.IN, SRIM-format output files, and a project file to open it again.
-                {folder.permission !== 'granted' && ' The browser needs your permission again before it can write there.'}
-              </p>
-            ) : (
-              <p>Choose a project folder on your computer (for example in Documents or OneDrive), and every run will also be written there, organized in its own folder.</p>
-            )}
-            <div className="button-row">
-              {folder && folder.permission !== 'granted' && (
-                <button type="button" onClick={() => void allowFolder().then(refresh)}>
-                  Allow access to {folder.name}
-                </button>
-              )}
-              <button type="button" className={folder ? 'button-secondary' : ''} onClick={() => void chooseFolder().then(refresh)}>
-                {folder ? 'Choose a different folder' : 'Choose project folder'}
-              </button>
-              {folder && (
-                <button type="button" className="button-secondary" onClick={() => void forgetFolder().then(refresh)}>
-                  Stop saving to a folder
-                </button>
-              )}
-            </div>
-          </>
-        ) : (
-          <p className="hint">
-            To have every run written straight into a folder on your computer, use Chrome or Edge. In this browser, use "Save project file" to keep a run
-            as a file wherever you like.
-          </p>
-        )}
-      </section>
-
       <section className="card" aria-labelledby={headingId}>
         <div className="results-header">
           <h2 id={headingId}>Saved runs</h2>
@@ -230,6 +189,47 @@ export default function SavedRunsPage() {
           file and open it there with Open project file.
         </p>
       </section>
+      <section className="card" aria-labelledby={folderHeadingId}>
+        <h2 id={folderHeadingId}>Where runs are saved</h2>
+        <p>
+          Every run is saved in this browser automatically, while it runs and when it ends, so closing the page never means running it again.
+          A run that was stopped or cut short can be opened and continued with more ions.
+        </p>
+        {folderSupported ? (
+          <>
+            {folder ? (
+              <p>
+                Project folder: <strong>{folder.name}</strong>. Each run is also written there in its own folder, with a summary, spreadsheet (CSV)
+                files, the settings as TRIM.IN, SRIM-format output files, and a project file to open it again.
+                {folder.permission !== 'granted' && ' The browser needs your permission again before it can write there.'}
+              </p>
+            ) : (
+              <p>Choose a project folder on your computer (for example in Documents or OneDrive), and every run will also be written there, organized in its own folder.</p>
+            )}
+            <div className="button-row">
+              {folder && folder.permission !== 'granted' && (
+                <button type="button" onClick={() => void allowFolder().then(refresh)}>
+                  Allow access to {folder.name}
+                </button>
+              )}
+              <button type="button" className={folder ? 'button-secondary' : ''} onClick={() => void chooseFolder().then(refresh)}>
+                {folder ? 'Choose a different folder' : 'Choose project folder'}
+              </button>
+              {folder && (
+                <button type="button" className="button-secondary" onClick={() => void forgetFolder().then(refresh)}>
+                  Stop saving to a folder
+                </button>
+              )}
+            </div>
+          </>
+        ) : (
+          <p className="hint">
+            To have every run written straight into a folder on your computer, use Chrome or Edge. In this browser, use "Save project file" to keep a run
+            as a file wherever you like.
+          </p>
+        )}
+      </section>
+
     </div>
   );
 }

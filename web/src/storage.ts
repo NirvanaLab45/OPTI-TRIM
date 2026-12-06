@@ -163,7 +163,7 @@ export function newRunId(): string {
 // ---------- Project files ----------
 
 export function projectFile(run: SavedRun, appVersion: string): string {
-  return JSON.stringify({ format: PROJECT_FORMAT, formatVersion: 1, app: `OPTI-TRIM ${appVersion}`, ...run });
+  return JSON.stringify({ format: PROJECT_FORMAT, formatVersion: 1, app: `OPTI-TRIM version 2, engine ${appVersion}`, ...run });
 }
 
 /** Reads a project file; throws a readable error if it isn't one. */
