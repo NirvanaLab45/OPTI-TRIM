@@ -119,6 +119,28 @@ export const HELP = {
       'The stopping point is checked at fixed ion counts, so the same settings and seed always stop at the same place with the same result.',
     ],
   },
+  runName: {
+    title: 'Name of this calculation',
+    body: [
+      'A name of your choice, like the title in SRIM’s TRIM setup. The run is saved under this name, and its folder is named after it.',
+      'Every run is saved automatically, so you never need to run it again. Find it under Saved runs.',
+    ],
+  },
+  bins: {
+    title: 'Depth bins',
+    body: [
+      'Depth profiles (where ions stop, vacancies, energy) are counted in slices of equal thickness across the whole target. SRIM always uses 100.',
+      'More bins give finer detail but fewer ions in each, so the profile gets noisier; run more ions to compensate. Averages such as mean depth do not depend on the bins.',
+    ],
+  },
+  elementEnergies: {
+    title: 'Target element energies',
+    body: [
+      'Displacement energy: the least energy that knocks an atom permanently out of its site, creating a vacancy. Typical values are 15–90 eV; the defaults follow SRIM.',
+      'Surface binding energy: the energy an atom needs to escape through the surface; it controls sputtering. The default is about the heat of sublimation.',
+      'Lattice binding energy: what a knocked-out atom loses as it leaves its site. These are the same three energies SRIM asks for, and importing a TRIM.IN fills them in.',
+    ],
+  },
   seed: {
     title: 'Random seed',
     body: [

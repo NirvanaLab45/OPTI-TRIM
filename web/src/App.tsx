@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { callEngine } from './engine/client';
 import SimulationPage from './components/SimulationPage';
 import StoppingCalculator from './components/StoppingCalculator';
+import SavedRunsPage from './components/SavedRunsPage';
+import { OPEN_RUN, markInterrupted, requestPersistentStorage } from './storage';
 
-type Tool = 'stopping' | 'simulation';
+type Tool = 'stopping' | 'simulation' | 'saved';
 
 function toolFromHash(): Tool {
-  return location.hash === '#/simulation' ? 'simulation' : 'stopping';
+  return location.hash === '#/simulation' ? 'simulation' : location.hash === '#/saved' ? 'saved' : 'stopping';
 }
 
 export default function App() {
@@ -19,11 +21,22 @@ export default function App() {
       .catch((e: Error) => setEngine(`The engine failed to load: ${e.message}`));
     const onHash = () => setTool(toolFromHash());
     addEventListener('hashchange', onHash);
-    return () => removeEventListener('hashchange', onHash);
+    // Opening a saved run shows it on the simulation page.
+    const onOpen = () => {
+      location.hash = '#/simulation';
+    };
+    addEventListener(OPEN_RUN, onOpen);
+    // Runs left "running" by a page that closed can be continued; keep saved data safe from cleanup.
+    void markInterrupted(null).catch(() => undefined);
+    requestPersistentStorage();
+    return () => {
+      removeEventListener('hashchange', onHash);
+      removeEventListener(OPEN_RUN, onOpen);
+    };
   }, []);
 
   useEffect(() => {
-    document.title = tool === 'simulation' ? 'Ion simulation · OPTI-TRIM' : 'Stopping & Range · OPTI-TRIM';
+    document.title = tool === 'simulation' ? 'Ion simulation · OPTI-TRIM' : tool === 'saved' ? 'Saved runs · OPTI-TRIM' : 'Stopping & Range · OPTI-TRIM';
   }, [tool]);
 
   return (
@@ -48,6 +61,11 @@ export default function App() {
                 Ion simulation
               </a>
             </li>
+            <li>
+              <a href="#/saved" aria-current={tool === 'saved' ? 'page' : undefined}>
+                Saved runs
+              </a>
+            </li>
           </ul>
         </nav>
       </header>
@@ -59,6 +77,9 @@ export default function App() {
         </div>
         <div hidden={tool !== 'simulation'}>
           <SimulationPage />
+        </div>
+        <div hidden={tool !== 'saved'}>
+          <SavedRunsPage />
         </div>
       </main>
 

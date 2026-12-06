@@ -1,7 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { callEngine } from '../engine/client';
-import type { ElementInfo, ElementOverride, MergedResult, SimConfig, Summary, Tally } from '../engine/protocol';
-import { SimulationRunner, defaultWorkerCount, relativeError, type PrecisionQuantity, type RunProgress } from '../engine/runner';
+import type { ElementInfo, ElementOverride, MergedResult, SimConfig } from '../engine/protocol';
+import { SimulationRunner, defaultWorkerCount, type PrecisionQuantity, type ResumeFrom, type RunProgress } from '../engine/runner';
+import { describeConfig, depthCsv, err2, formatLength, lengthPM, numberPM, percent, percentPM, plainSummary, runFolderFiles, stamp } from '../report';
+import {
+  OPEN_RUN, RUNS_CHANGED, listRuns, loadFormInputs, loadRun, newRunId, projectFile, safeName, saveFormInputs, saveRun, savedFolder, writeToFolder,
+  type FormInputs, type RunStatus, type SavedRun,
+} from '../storage';
 import { ENERGY_UNITS, formatEnergy, formatNumber, toKeV, type EnergyUnitId } from '../units';
 import { ElementInsertButton, ElementSelect } from './ElementPicker';
 import LineChart, { type ChartSeries } from './LineChart';
@@ -94,80 +99,12 @@ function parseNumber(s: string): number | null {
   return s.trim() !== '' && Number.isFinite(v) ? v : null;
 }
 
-/** Length in nm → "850 nm", "16.2 µm", "1.2 mm". */
-export function formatLength(nm: number): string {
-  if (!Number.isFinite(nm)) return '–';
-  if (Math.abs(nm) < 1000) return `${formatNumber(nm)} nm`;
-  if (Math.abs(nm) < 1e6) return `${formatNumber(nm / 1000)} µm`;
-  return `${formatNumber(nm / 1e6)} mm`;
-}
-
-const percent = (x: number) => `${formatNumber(x * 100)}%`;
-
-/** An uncertainty to two significant figures. */
-const err2 = (e: number) => formatNumber(Number(e.toPrecision(2)));
-
-/** "113.1 ± 1.1": the uncertainty to two significant figures and the value to the same decimal place. */
-function pm(v: number, e: number): string {
-  if (!(e > 0) || !Number.isFinite(e)) return formatNumber(v);
-  const decimals = Math.min(6, Math.max(0, 1 - Math.floor(Math.log10(e))));
-  return `${v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} ± ${e.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
-}
-
-/** "113.1 ± 1.1 nm": value and its statistical uncertainty in the same unit. */
-export function lengthPM(nm: number, e: number): string {
-  if (!Number.isFinite(nm)) return '–';
-  const [scale, unit] = Math.abs(nm) < 1000 ? [1, 'nm'] : Math.abs(nm) < 1e6 ? [1000, 'µm'] : [1e6, 'mm'];
-  return `${pm(nm / scale, e / scale)} ${unit}`;
-}
-
-const numberPM = (v: number, e: number) => pm(v, e);
-const percentPM = (v: number, e: number) => (e > 0 ? `${pm(v * 100, e * 100)}%` : percent(v));
-
 export const PRECISION_QUANTITIES: { id: PrecisionQuantity; label: string; fullOnly?: boolean }[] = [
   { id: 'meanDepthNm', label: 'Mean depth' },
   { id: 'straggleNm', label: 'Straggling' },
   { id: 'vacanciesPerIon', label: 'Vacancies per ion' },
   { id: 'sputterYield', label: 'Sputtered atoms per ion', fullOnly: true },
 ];
-
-/** The headline result in a few plain sentences. */
-function plainSummary(cfg: SimConfig, s: Summary, t: Tally, ionName: string): string {
-  const names = cfg.layers.map((l) => l.name || l.formula);
-  const target = names.length > 1 ? `target (${names.join(' on ')})` : names[0];
-  const parts: string[] = [];
-  const name = ionName.toLowerCase();
-  // Plain language: two significant figures is plenty.
-  const r2 = (v: number) => Number(v.toPrecision(2));
-  const pct = (x: number) => `${x < 0.1 ? r2(x * 100) : Math.round(x * 100)}%`;
-  if (s.stoppedFraction > 0) {
-    const lo = Math.max(0, s.meanDepthNm - s.straggleNm);
-    parts.push(
-      `${formatEnergy(cfg.energyKeV)} ${name} ions come to rest about ${formatLength(r2(s.meanDepthNm))} into the ${target}, about two thirds of them between ${formatLength(r2(lo))} and ${formatLength(r2(s.meanDepthNm + s.straggleNm))}.`,
-    );
-  } else {
-    parts.push(`None of the ${formatEnergy(cfg.energyKeV)} ${name} ions come to rest in the ${target}.`);
-  }
-  const out: string[] = [];
-  if (s.backscatterFraction >= 0.001) out.push(`${pct(s.backscatterFraction)} bounce back out of the surface`);
-  if (s.transmitFraction >= 0.001) out.push(`${pct(s.transmitFraction)} pass right through`);
-  if (out.length) parts.push(out.join(' and ').replace(/^./, (c) => c.toUpperCase()) + '.');
-  if (t.transmitted > 0 && s.transmitFraction >= 0.01) {
-    const meanOut = t.transmitEnergy / t.transmitted / 1000; // keV
-    parts.push(`Those that get through leave with about ${formatEnergy(r2(meanOut))} on average, having lost ${pct(1 - meanOut / cfg.energyKeV)} of their energy.`);
-  }
-  parts.push(
-    cfg.mode === 'full'
-      ? `Each ion knocks about ${formatNumber(r2(s.vacanciesPerIon))} atoms out of place, counting the whole cascade, and sputters ${formatNumber(r2(s.sputterYield))} atoms from the surface.`
-      : `Each ion displaces about ${formatNumber(r2(s.vacanciesPerIon))} atoms (NRT estimate).`,
-  );
-  parts.push(`${pct(s.energy.ionizationIon + s.energy.ionizationRecoil)} of the energy goes into exciting electrons, which mostly ends up as heat.`);
-  const rel = relativeError(s, 'meanDepthNm');
-  if (s.stoppedFraction > 0 && rel !== null) {
-    parts.push(`With ${t.ions.toLocaleString()} ions, the mean depth is known to ±${formatNumber(Number((rel * 100).toPrecision(2)))}% (statistical uncertainty; more ions make it smaller).`);
-  }
-  return parts.join(' ');
-}
 
 export default function SimulationPage() {
   const [elements, setElements] = useState<ElementInfo[]>([]);
@@ -192,10 +129,20 @@ export default function SimulationPage() {
   const sweepCancel = useRef(false);
   // Ion fluence for converting displacements to dpa (ions/cm²); changes need no re-run.
   const [fluence, setFluence] = useState('1e15');
-  // Binding energies imported from a TRIM.IN (null = OPTI-TRIM defaults).
-  const [binding, setBinding] = useState<{ overrides: ElementOverride[]; latticeBindingEv: number } | null>(null);
+  // Per-element energies (eV, as typed; blank = the element's default), keyed by Z, as in SRIM's target table.
+  const [elementEnergies, setElementEnergies] = useState<FormInputs['elementEnergies']>({});
+  const [latticeBinding, setLatticeBinding] = useState('');
+  const [depthBins, setDepthBins] = useState('100');
+  const [title, setTitle] = useState('');
+  const [targetZs, setTargetZs] = useState<number[]>([]);
   const [importNote, setImportNote] = useState<{ ok: boolean; text: string; warnings: string[] } | null>(null);
   const [exampleId, setExampleId] = useState('');
+  // Saving: the run being shown, where it was saved, and what happened.
+  const runRec = useRef<{ id: string; name: string; kind: 'single' | 'sweep'; inputs: FormInputs; folder?: string; status: RunStatus; seconds: number } | null>(null);
+  const lastAutosave = useRef(0);
+  const [saveNote, setSaveNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [interrupted, setInterrupted] = useState(0);
+  const [engineVersion, setEngineVersion] = useState('');
 
   function loadExample(id: string) {
     setExampleId(id);
@@ -209,8 +156,41 @@ export default function SimulationPage() {
     setLayers(x.layers.map((l) => ({ ...l, id: nextLayerId++ })));
     setMode(x.mode);
     setIons(x.ions);
-    setBinding(null);
+    setElementEnergies({});
+    setLatticeBinding('');
+    setTitle(x.name);
     setImportNote(null);
+  }
+
+  /** The whole settings form, for saving and restoring. */
+  function formInputs(): FormInputs {
+    return {
+      ionZ, ionMass, energy, energyUnit, angle, mode, ions, seed, autoStop, precisionQty, precisionPct, sweepOn, sweepText, fluence,
+      layers: layers.map(({ id: _id, ...l }) => l),
+      elementEnergies, latticeBinding, depthBins, title,
+    };
+  }
+
+  function applyInputs(f: FormInputs) {
+    setIonZ(f.ionZ);
+    setIonMass(f.ionMass ?? '');
+    setEnergy(f.energy);
+    setEnergyUnit(f.energyUnit as EnergyUnitId);
+    setAngle(f.angle);
+    setLayers(f.layers.map((l) => ({ ...l, id: nextLayerId++ })));
+    setMode(f.mode);
+    setIons(f.ions);
+    setSeed(f.seed);
+    setAutoStop(f.autoStop);
+    setPrecisionQty(f.precisionQty as PrecisionQuantity);
+    setPrecisionPct(f.precisionPct);
+    setSweepOn(f.sweepOn);
+    setSweepText(f.sweepText);
+    setFluence(f.fluence);
+    setElementEnergies(f.elementEnergies ?? {});
+    setLatticeBinding(f.latticeBinding ?? '');
+    setDepthBins(f.depthBins ?? '100');
+    setTitle(f.title ?? '');
   }
   const fileRef = useRef<HTMLInputElement>(null);
   const [showRecoils, setShowRecoils] = useState(true);
@@ -224,12 +204,62 @@ export default function SimulationPage() {
   const configRef = useRef<SimConfig | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), autoStop: useId(), precisionQty: useId(), precisionPct: useId(), sweepOn: useId(), sweepText: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId(), pathView: useId(), example: useId() };
+  const ids = { ion: useId(), mass: useId(), energy: useId(), angle: useId(), ions: useId(), seed: useId(), autoStop: useId(), precisionQty: useId(), precisionPct: useId(), sweepOn: useId(), sweepText: useId(), recoils: useId(), fluence: useId(), dpaHeading: useId(), leavingHeading: useId(), pathView: useId(), example: useId(), title: useId(), lattice: useId(), bins: useId() };
 
   useEffect(() => {
     callEngine('elementTable').then(setElements).catch((e: Error) => setFormError(e.message));
-    return () => runner.current?.dispose();
+    callEngine('version').then(setEngineVersion).catch(() => undefined);
+    // Bring back the settings from last time.
+    const saved = loadFormInputs();
+    if (saved) {
+      try {
+        applyInputs(saved);
+      } catch {
+        /* an old or damaged copy: keep the defaults */
+      }
+    }
+    const countInterrupted = () => void listRuns().then((r) => setInterrupted(r.filter((m) => m.status === 'interrupted').length)).catch(() => undefined);
+    countInterrupted();
+    addEventListener(RUNS_CHANGED, countInterrupted);
+    const onOpen = (e: Event) => void openSaved((e as CustomEvent<string>).detail);
+    addEventListener(OPEN_RUN, onOpen);
+    return () => {
+      runner.current?.dispose();
+      removeEventListener(RUNS_CHANGED, countInterrupted);
+      removeEventListener(OPEN_RUN, onOpen);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Remember the settings as they are typed, so closing the page loses nothing.
+  const formSnapshot = JSON.stringify(formInputs());
+  const restored = useRef(false);
+  useEffect(() => {
+    // Skip the first render (defaults), so the restored copy isn't overwritten.
+    if (!restored.current) {
+      restored.current = true;
+      return;
+    }
+    const t = setTimeout(() => saveFormInputs(JSON.parse(formSnapshot) as FormInputs), 400);
+    return () => clearTimeout(t);
+  }, [formSnapshot]);
+
+  // The elements in the target, for the per-element energy table.
+  const formulas = layers.map((l) => l.formula.trim()).join('|');
+  useEffect(() => {
+    let cancelled = false;
+    const t = setTimeout(() => {
+      void Promise.all(
+        formulas.split('|').filter(Boolean).map((f) => callEngine('parseFormula', f).then((a) => a.filter((_, i) => i % 2 === 0)).catch(() => [] as number[])),
+      ).then((lists) => {
+        if (!cancelled) setTargetZs([...new Set(lists.flat())]);
+      });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [formulas]);
 
   const ion = elements.find((e) => e.z === ionZ);
   const energyKeV = toKeV(parseNumber(energy) ?? 0, energyUnit);
@@ -283,7 +313,12 @@ export default function SimulationPage() {
       setIons(String(n));
       setSeed(String(c.seed));
       const overrides = c.layers.flatMap((l) => l.overrides ?? []).filter((o, i, all) => all.findIndex((x) => x.z === o.z) === i);
-      setBinding({ overrides, latticeBindingEv: c.latticeBindingEv ?? 0 });
+      setElementEnergies(
+        Object.fromEntries(overrides.map((o) => [o.z, { displacement: o.displacementEv != null ? String(o.displacementEv) : '', surface: o.surfaceBindingEv != null ? String(o.surfaceBindingEv) : '' }])),
+      );
+      setLatticeBinding(c.latticeBindingEv ? String(c.latticeBindingEv) : '');
+      setDepthBins(String(c.depthBins || 100));
+      setTitle(file.name.replace(/\.in$/i, ''));
       setImportNote({ ok: true, text: `Loaded ${file.name}: ${n.toLocaleString()} ions, ${c.layers.length} ${c.layers.length === 1 ? 'layer' : 'layers'}.`, warnings });
       setFormError(null);
     } catch (e) {
@@ -315,6 +350,21 @@ export default function SimulationPage() {
     if (n === null || n < 1 || n > 1_000_000 || !Number.isInteger(n)) return 'Number of ions must be a whole number from 1 to 1,000,000.';
     const s = parseNumber(seed);
     if (s === null || s < 0 || !Number.isInteger(s)) return 'The random seed must be a whole number, 0 or more.';
+    const bins = parseNumber(depthBins);
+    if (bins === null || !Number.isInteger(bins) || bins < 10 || bins > 1000) return 'Depth bins must be a whole number from 10 to 1,000.';
+    const lattice = latticeBinding.trim() === '' ? 0 : parseNumber(latticeBinding);
+    if (lattice === null || lattice < 0) return 'The lattice binding energy must be 0 or more (eV), or blank for 0.';
+    const overrides: ElementOverride[] = [];
+    for (const z of targetZs) {
+      const ee = elementEnergies[z];
+      if (!ee) continue;
+      const sym = elements.find((e) => e.z === z)?.symbol ?? `Z=${z}`;
+      const ed = ee.displacement.trim() === '' ? undefined : parseNumber(ee.displacement);
+      const es = ee.surface.trim() === '' ? undefined : parseNumber(ee.surface);
+      if (ed === null || (ed !== undefined && ed <= 0)) return `${sym}: the displacement energy must be a positive number of eV, or blank for the default.`;
+      if (es === null || (es !== undefined && es < 0)) return `${sym}: the surface binding energy must be 0 or more (eV), or blank for the default.`;
+      if (ed !== undefined || es !== undefined) overrides.push({ z, displacementEv: ed, surfaceBindingEv: es });
+    }
     const out: SimConfig['layers'] = [];
     for (const [i, l] of layers.entries()) {
       const t = parseNumber(l.thickness);
@@ -327,7 +377,7 @@ export default function SimulationPage() {
         formula: l.formula.trim(),
         density: d,
         thicknessNm: t * (l.unit === 'µm' ? 1000 : 1),
-        overrides: binding?.overrides,
+        overrides: overrides.length ? overrides : undefined,
       });
     }
     return {
@@ -338,9 +388,9 @@ export default function SimulationPage() {
       layers: out,
       mode,
       seed: s,
-      depthBins: 100,
+      depthBins: bins,
       trajectories: 60,
-      latticeBindingEv: binding?.latticeBindingEv ?? 0,
+      latticeBindingEv: lattice,
     };
   }
 
@@ -366,7 +416,18 @@ export default function SimulationPage() {
     }
     setFormError(null);
     setResult(null);
+    setSaveNote(null);
     sweepCancel.current = false;
+    const inputs = formInputs();
+    runRec.current = {
+      id: newRunId(),
+      name: title.trim() || (energies ? `${describeConfig(config, elements).replace(/ [\d.,]+ [kMG]?eV/, '')}, energy sweep` : describeConfig(config, elements)),
+      kind: energies ? 'sweep' : 'single',
+      inputs,
+      status: 'running',
+      seconds: 0,
+    };
+    lastAutosave.current = Date.now();
     if (energies) {
       setShownRow(null);
       runSweepStep(config, energies, 0, []);
@@ -381,37 +442,176 @@ export default function SimulationPage() {
     }
   }
 
-  /** Starts one simulation; onEnd runs once when it finishes, stops or fails. */
-  function startRunner(config: SimConfig, onEnd?: (state: RunProgress['state'], last: MergedResult | null, seconds: number, reached: boolean) => void) {
+  /**
+   * Starts one simulation; onEnd runs once when it finishes, stops or fails.
+   * A single run (not a sweep) is saved every 15 s while it runs and again when it ends.
+   */
+  function startRunner(
+    config: SimConfig,
+    onEnd?: (state: RunProgress['state'], last: MergedResult | null, seconds: number, reached: boolean) => void,
+    resumeFrom: ResumeFrom | null = null,
+  ) {
     runner.current?.dispose();
     configRef.current = config;
     let last: MergedResult | null = null;
+    let seconds = (resumeFrom?.priorMs ?? 0) / 1000;
     let ended = false;
+    const single = runRec.current?.kind === 'single';
     const r = new SimulationRunner(
       config,
       Number(ions),
       (p) => {
         setProgress(p);
+        seconds = p.elapsedMs / 1000;
         if (!ended && (p.state === 'finished' || p.state === 'stopped' || p.state === 'error')) {
           ended = true;
-          onEnd?.(p.state, last, p.elapsedMs / 1000, !!p.autoStop?.reached);
+          if (single && last && p.state !== 'error') void persistSingle(p.state === 'finished' ? 'finished' : 'stopped', config, last, seconds, true);
+          onEnd?.(p.state, last, seconds, !!p.autoStop?.reached);
+        } else if (single && last && p.state === 'paused') {
+          void persistSingle('stopped', config, last, seconds, false);
         }
       },
       (data) => {
         last = data;
         setResult({ data, config });
+        if (single && Date.now() - lastAutosave.current > 15_000) {
+          lastAutosave.current = Date.now();
+          void persistSingle('running', config, data, seconds, false);
+        }
       },
       undefined,
       autoStop ? { quantity: precisionQty, relative: Number(precisionPct) / 100 } : null,
+      resumeFrom,
     );
     runner.current = r;
     r.start();
+  }
+
+  /** Saves the current single run in the browser and, when it has ended, to the project folder. */
+  async function persistSingle(status: RunStatus, config: SimConfig, data: MergedResult, seconds: number, toFolder: boolean) {
+    const rec = runRec.current;
+    if (!rec || rec.kind !== 'single') return;
+    rec.status = status;
+    rec.seconds = seconds;
+    const run: SavedRun = {
+      id: rec.id, name: rec.name, savedAt: Date.now(), kind: 'single', status, description: describeConfig(config, elements),
+      ions: data.tally.ions, seconds, inputs: rec.inputs, config, result: data, folder: rec.folder,
+    };
+    await store(run, toFolder);
+  }
+
+  /** Saves a sweep (all finished energies so far). */
+  async function persistSweep(base: SimConfig, rows: SweepRow[], status: RunStatus) {
+    const rec = runRec.current;
+    if (!rec || rec.kind !== 'sweep') return;
+    rec.status = status;
+    const run: SavedRun = {
+      id: rec.id, name: rec.name, savedAt: Date.now(), kind: 'sweep', status,
+      description: `${describeConfig(base, elements).replace(/ [\d.,]+ [kMG]?eV/, '')}, ${rows.map((r) => formatEnergy(r.energyKeV)).join(', ')}`,
+      ions: rows.reduce((s, r) => s + r.data.tally.ions, 0), seconds: rows.reduce((s, r) => s + r.seconds, 0),
+      inputs: rec.inputs, sweep: { base, rows }, folder: rec.folder,
+    };
+    await store(run, status !== 'running');
+  }
+
+  async function store(run: SavedRun, toFolder: boolean) {
+    const rec = runRec.current;
+    try {
+      await saveRun(run);
+    } catch (e) {
+      setSaveNote({ ok: false, text: `Couldn't save this run in the browser: ${e instanceof Error ? e.message : String(e)}. Use "Save project file" to keep it.` });
+      return;
+    }
+    if (!toFolder) {
+      setSaveNote({ ok: true, text: `Saved so far as "${run.name}" (${run.ions.toLocaleString()} ions) in Saved runs.` });
+      return;
+    }
+    let folderText = '';
+    const root = await savedFolder().catch(() => null);
+    if (root) {
+      try {
+        const sub = run.folder ?? `${stamp(run.savedAt)} ${run.name}`;
+        const ok = await writeToFolder(sub, await runFolderFiles({ ...run, folder: sub }, elements, engineVersion));
+        if (ok) {
+          if (rec && rec.id === run.id) rec.folder = sub;
+          if (!run.folder) await saveRun({ ...run, folder: sub });
+          folderText = ` and in the folder ${root.name}/${sub}`;
+        } else {
+          folderText = `. Not written to the project folder ${root.name}: open Saved runs and press "Allow access"`;
+        }
+      } catch (e) {
+        folderText = `. Writing to the project folder failed: ${e instanceof Error ? e.message : String(e)}`;
+      }
+    }
+    setSaveNote({ ok: true, text: `Saved "${run.name}" (${run.ions.toLocaleString()} ions) in Saved runs${folderText}.` });
+  }
+
+  /** Carries on the run being shown, from where it stopped, up to the maximum number of ions. */
+  function continueRun() {
+    if (!result || sweep) return;
+    const done = result.data.tally.ions;
+    const max = parseNumber(ions);
+    if (max === null || !Number.isInteger(max) || max > 1_000_000) {
+      setFormError('Number of ions must be a whole number up to 1,000,000.');
+      return;
+    }
+    if (max <= done) {
+      setFormError(`This run already has ${done.toLocaleString()} ions. Set the ${autoStop ? 'maximum ' : ''}number of ions higher, then press Continue.`);
+      return;
+    }
+    setFormError(null);
+    setSaveNote(null);
+    if (!runRec.current || runRec.current.kind !== 'single') {
+      runRec.current = { id: newRunId(), name: title.trim() || describeConfig(result.config, elements), kind: 'single', inputs: formInputs(), status: 'running', seconds: 0 };
+    }
+    runRec.current.inputs = { ...runRec.current.inputs, ions: String(max), autoStop, precisionQty, precisionPct };
+    lastAutosave.current = Date.now();
+    startRunner(result.config, undefined, {
+      startIndex: done,
+      priorTally: JSON.stringify(result.data.tally),
+      priorMs: (runRec.current.seconds || (progress ? progress.elapsedMs / 1000 : 0)) * 1000,
+    });
+  }
+
+  /** Opens a saved run: settings, results, and (if it was cut short) the option to continue it. */
+  async function openSaved(id: string) {
+    const run = await loadRun(id).catch(() => undefined);
+    if (!run) return;
+    runner.current?.dispose();
+    applyInputs(run.inputs);
+    runRec.current = { id: run.id, name: run.name, kind: run.kind, inputs: run.inputs, folder: run.folder, status: run.status, seconds: run.seconds };
+    setFormError(null);
+    setImportNote(null);
+    setShownRow(null);
+    const fake = (done: number): RunProgress => ({
+      state: run.status === 'finished' ? 'finished' : 'stopped', done, total: done, workers: defaultWorkerCount(), elapsedMs: run.seconds * 1000, ionsPerSecond: run.seconds > 0 ? done / run.seconds : 0,
+    });
+    if (run.kind === 'single' && run.config && run.result) {
+      setSweep(null);
+      setResult({ data: run.result, config: run.config });
+      setProgress(fake(run.result.tally.ions));
+    } else if (run.sweep) {
+      const rows = run.sweep.rows;
+      setSweep({ base: run.sweep.base, rows, current: null, pending: [] });
+      if (rows.length) {
+        setShownRow(rows.length - 1);
+        setResult({ data: rows[rows.length - 1].data, config: { ...run.sweep.base, energyKeV: rows[rows.length - 1].energyKeV } });
+      } else setResult(null);
+      setProgress(fake(rows.reduce((s, r) => s + r.data.tally.ions, 0)));
+    }
+    setSaveNote({
+      ok: true,
+      text: `Opened "${run.name}", saved ${new Date(run.savedAt).toLocaleString()}.${run.kind === 'single' && run.status !== 'finished' ? ' It was cut short: raise the number of ions if needed and press Continue run to add more ions.' : ''}`,
+    });
+    location.hash = '#/simulation';
+    resultsRef.current?.scrollIntoView({ block: 'start' });
   }
 
   /** Runs energy i of a sweep, records it, then moves on to the next. */
   function runSweepStep(base: SimConfig, energies: number[], i: number, rows: SweepRow[]) {
     if (i >= energies.length || sweepCancel.current) {
       setSweep((sw) => sw && { ...sw, current: null, pending: [] });
+      void persistSweep(base, rows, sweepCancel.current ? 'stopped' : 'finished');
       return;
     }
     const config = { ...base, energyKeV: energies[i] };
@@ -420,9 +620,11 @@ export default function SimulationPage() {
       const next = last ? [...rows, { energyKeV: energies[i], seconds, reachedTarget: reached, data: last }] : rows;
       if (state !== 'finished' || sweepCancel.current) {
         setSweep({ base, rows: next, current: null, pending: [] });
+        void persistSweep(base, next, 'stopped');
         return;
       }
       setSweep({ base, rows: next, current: null, pending: energies.slice(i + 1) });
+      if (i + 1 < energies.length) void persistSweep(base, next, 'running');
       // Start the next energy after this runner has finished shutting down.
       setTimeout(() => runSweepStep(base, energies, i + 1, next), 0);
     });
@@ -575,40 +777,41 @@ export default function SimulationPage() {
   }
 
   function downloadCsv() {
-    if (!view || !result) return;
-    const { tally } = view;
-    const n = Math.max(1, tally.ions);
-    const w = tally.binWidthNm;
-    const c = result.config;
-    const header = [
-      `# OPTI-TRIM simulation depth profiles, ${tally.ions} ions, ${c.mode === 'full' ? 'full cascade' : 'quick (NRT)'} mode, seed ${c.seed}`,
-      `# Ion Z=${c.ionZ}, ${c.energyKeV} keV, ${c.angleDeg} degrees; layers: ${c.layers.map((l) => `${l.formula} ${l.thicknessNm} nm`).join(' / ')}`,
-      `# Columns 2 onward up to damage_energy_eV: per incident ion per nm of depth.`,
-      `# NRT/arc displacements and damage energy count primary knock-on atoms (the ion's displacing collisions).`,
-      dpa ? `# dpa columns at fluence ${fluenceValue} ions/cm2${tally.arcAvailable ? '' : '; arc-dpa not available for this target'}` : `# dpa columns omitted: no valid fluence entered`,
-      [
-        'depth_nm', 'ions_stopped', ...tally.species.map((s) => `vacancies_${s}`), 'replacements', 'interstitials', 'ionization_eV', 'phonons_eV',
-        'nrt_displacements', 'arc_displacements', 'damage_energy_eV',
-        ...(dpa ? ['nrt_dpa', 'arc_dpa'] : []),
-      ].join(','),
-    ];
-    const rows = view.x.map((d, i) => {
-      const perIonNm = [
-        tally.rangeHist[i],
-        ...tally.vacancies.map((v) => v[i]),
-        tally.replacements[i],
-        tally.interstitials[i],
-        tally.ionizationIon[i] + tally.ionizationRecoil[i],
-        tally.phononIon[i] + tally.phononRecoil[i],
-        tally.nrtDisplacements[i],
-        tally.arcAvailable ? tally.arcDisplacements[i] : NaN,
-        tally.damageEnergy[i],
-      ].map((v) => (Number.isNaN(v) ? '' : Number((v / n / w).toPrecision(6))));
-      const dpaCols = dpa ? [Number(dpa.nrt[i].toPrecision(6)), dpa.arc ? Number(dpa.arc[i].toPrecision(6)) : ''] : [];
-      return [Number(d.toPrecision(6)), ...perIonNm, ...dpaCols].join(',');
-    });
-    download(`opti-trim_simulation_${tally.ions}_ions.csv`, [...header, ...rows].join('\n') + '\n', 'text/csv;charset=utf-8');
+    if (!result) return;
+    download(`opti-trim_simulation_${result.data.tally.ions}_ions.csv`, depthCsv(result.config, result.data.tally, fluenceOk ? fluenceValue : null), 'text/csv;charset=utf-8');
   }
+
+  /** The run on screen as a project record (for a project file), or null. */
+  function currentRun(): SavedRun | null {
+    const rec = runRec.current;
+    const name = rec?.name ?? (title.trim() || (result ? describeConfig(result.config, elements) : 'OPTI-TRIM project'));
+    const base = { id: rec?.id ?? newRunId(), name, savedAt: Date.now(), inputs: { ...(rec?.inputs ?? formInputs()), fluence }, folder: rec?.folder };
+    const status: RunStatus = running || paused ? 'stopped' : rec?.status === 'running' ? 'stopped' : rec?.status ?? (progress?.state === 'finished' ? 'finished' : 'stopped');
+    if (sweep && sweep.rows.length) {
+      return { ...base, kind: 'sweep', status, description: describeConfig(sweep.base, elements), ions: sweep.rows.reduce((t, r) => t + r.data.tally.ions, 0), seconds: sweep.rows.reduce((t, r) => t + r.seconds, 0), sweep: { base: sweep.base, rows: sweep.rows } };
+    }
+    if (result) {
+      return { ...base, kind: 'single', status, description: describeConfig(result.config, elements), ions: result.data.tally.ions, seconds: rec?.seconds || (progress ? progress.elapsedMs / 1000 : 0), config: result.config, result: result.data };
+    }
+    return null;
+  }
+
+  function saveProjectFile() {
+    const run = currentRun();
+    if (!run) return;
+    download(`${safeName(run.name)}.optitrim.json`, projectFile(run, engineVersion), 'application/json');
+  }
+
+  // A single run on screen (not a sweep) can be carried on with more ions.
+  const canContinue = !!result && !sweep && progress !== null && progress.state !== 'error';
+
+  // Warn before closing the page mid-run (the run so far is saved, but work in progress stops).
+  useEffect(() => {
+    if (!running && !paused) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', warn);
+    return () => removeEventListener('beforeunload', warn);
+  }, [running, paused]);
 
   const etaSeconds = progress && progress.ionsPerSecond > 0 ? (progress.total - progress.done) / progress.ionsPerSecond : null;
 
@@ -638,6 +841,11 @@ export default function SimulationPage() {
                 </span>
               )}
               {!running && !paused && <button type="submit">Run simulation</button>}
+              {!running && !paused && canContinue && (
+                <button type="button" className="button-secondary" onClick={continueRun} title="Add more ions to the run shown, from where it stopped, up to the number of ions above">
+                  Continue run
+                </button>
+              )}
               {running && (
                 <button type="button" onClick={() => runner.current?.pause()} disabled={progress?.state !== 'running'}>
                   Pause
@@ -716,18 +924,30 @@ export default function SimulationPage() {
             )}
           </div>
         )}
-        {binding && (
+        {Object.values(elementEnergies).some((v) => v.displacement.trim() || v.surface.trim()) || latticeBinding.trim() ? (
           <p className="hint binding-note">
-            Using binding energies from the file:{' '}
-            {binding.overrides
-              .map((o) => `${elements.find((e) => e.z === o.z)?.symbol ?? o.z} E_d ${o.displacementEv ?? '–'} / E_s ${o.surfaceBindingEv ?? '–'} eV`)
-              .join('; ')}
-            ; lattice binding {binding.latticeBindingEv} eV.{' '}
-            <button type="button" className="link-button" onClick={() => setBinding(null)}>
+            Using your own displacement, surface or lattice binding energies (see Advanced, below).{' '}
+            <button
+              type="button"
+              className="link-button"
+              disabled={running || paused}
+              onClick={() => {
+                setElementEnergies({});
+                setLatticeBinding('');
+              }}
+            >
               Use OPTI-TRIM defaults
             </button>
           </p>
-        )}
+        ) : null}
+
+        <div className="run-title">
+          <LabelRow topic="runName">
+            <label htmlFor={ids.title}>Name of this calculation (optional)</label>
+          </LabelRow>
+          <input id={ids.title} type="text" autoComplete="off" value={title} placeholder="For example: N into Sm2Fe17, 90 keV" onChange={(e) => setTitle(e.target.value)} disabled={running || paused} aria-describedby={`${ids.title}-h`} />
+          <p id={`${ids.title}-h`} className="hint">Used for the saved run and its folder. Left blank, the ion, energy and target are used.</p>
+        </div>
 
         <fieldset disabled={running || paused}>
           <legend>Ion beam</legend>
@@ -886,6 +1106,52 @@ export default function SimulationPage() {
             </LabelRow>
             <input id={ids.seed} type="number" step="1" min="0" inputMode="numeric" value={seed} onChange={(e) => setSeed(e.target.value)} aria-describedby={`${ids.seed}-h`} />
             <p id={`${ids.seed}-h`} className="hint">The same seed and settings always give exactly the same result.</p>
+            <LabelRow topic="bins">
+              <label htmlFor={ids.bins}>Depth bins</label>
+            </LabelRow>
+            <input id={ids.bins} type="number" step="1" min="10" max="1000" inputMode="numeric" value={depthBins} onChange={(e) => setDepthBins(e.target.value)} aria-describedby={`${ids.bins}-h`} />
+            <p id={`${ids.bins}-h`} className="hint">How many slices the target is divided into for depth profiles (SRIM uses 100). More bins show finer detail but need more ions.</p>
+            <LabelRow topic="elementEnergies">
+              <span className="field-label">Target element energies (eV)</span>
+            </LabelRow>
+            {targetZs.length > 0 ? (
+              <div className="table-wrap">
+                <table className="element-energies">
+                  <caption className="visually-hidden">Displacement and surface binding energy for each target element; blank uses the default shown</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Element</th>
+                      <th scope="col">Displacement</th>
+                      <th scope="col">Surface binding</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {targetZs.map((z) => {
+                      const el = elements.find((e) => e.z === z);
+                      const v = elementEnergies[z] ?? { displacement: '', surface: '' };
+                      const set = (patch: Partial<typeof v>) => setElementEnergies((m) => ({ ...m, [z]: { ...v, ...patch } }));
+                      return (
+                        <tr key={z}>
+                          <th scope="row">{el?.symbol ?? z}</th>
+                          <td>
+                            <input type="number" step="any" min="0" inputMode="decimal" value={v.displacement} placeholder={el ? formatNumber(el.displacement) : ''} onChange={(e) => set({ displacement: e.target.value })} aria-label={`${el?.name ?? z} displacement energy in eV`} />
+                          </td>
+                          <td>
+                            <input type="number" step="any" min="0" inputMode="decimal" value={v.surface} placeholder={el ? formatNumber(el.surfaceBinding) : ''} onChange={(e) => set({ surface: e.target.value })} aria-label={`${el?.name ?? z} surface binding energy in eV`} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="hint">Enter a target material to set its elements' energies.</p>
+            )}
+            <p className="hint">Blank boxes use the default shown in grey. The same values apply to an element in every layer.</p>
+            <label htmlFor={ids.lattice}>Lattice binding energy (eV)</label>
+            <input id={ids.lattice} type="number" step="any" min="0" inputMode="decimal" value={latticeBinding} placeholder="0" onChange={(e) => setLatticeBinding(e.target.value)} aria-describedby={`${ids.lattice}-h`} />
+            <p id={`${ids.lattice}-h`} className="hint">Energy a knocked-out atom loses to leave its site. OPTI-TRIM uses 0 by default, as recommended for damage calculations; SRIM's default is usually 3 eV.</p>
           </details>
         </fieldset>
 
@@ -895,6 +1161,9 @@ export default function SimulationPage() {
         <div className="results-header">
           <h2 id="sim-results-heading">Simulation</h2>
           <div className="download-buttons">
+            <button type="button" className="button-secondary" onClick={saveProjectFile} disabled={!view && !sweep?.rows.length} title="One file with the settings and all results; open it later from Saved runs, in any folder you like">
+              Save project file
+            </button>
             <button type="button" className="button-secondary" onClick={downloadCsv} disabled={!view}>Depth profiles (CSV)</button>
             <button
               type="button"
@@ -911,6 +1180,18 @@ export default function SimulationPage() {
           </div>
         </div>
 
+        {saveNote && (
+          <p className={saveNote.ok ? 'save-note' : 'error'} role={saveNote.ok ? 'status' : 'alert'}>
+            {saveNote.ok && <span aria-hidden="true">✓ </span>}
+            {saveNote.text}
+          </p>
+        )}
+        {!progress && interrupted > 0 && (
+          <p className="notes">
+            {interrupted === 1 ? 'A run was cut short' : `${interrupted} runs were cut short`} when the page closed. Nothing is lost: open{' '}
+            <a href="#/saved">Saved runs</a> to see {interrupted === 1 ? 'it' : 'them'} and continue.
+          </p>
+        )}
         {!progress && (
           <p className="status-line">
             Choose an ion and a target, then run. The simulation uses {defaultWorkerCount()} of your processor cores and shows results as it goes.

@@ -167,7 +167,7 @@ Each collision needs the angle the ion turns through. Version 1 worked it out wi
 | Quick, 10,000 ions | 3.0 s | 1.5 s |
 | Full cascade, 2,000 ions | 10.8 s | 4.8 s |
 
-Results (mean depth, straggling, vacancies, sputtering, backscatter, transmission) are the same to every printed digit, so the speed-up changes no physics. With this, SRIM-2013 (16 min 43 s for 10,000 ions, §3) is about 650× slower than OPTI-TRIM on one core.
+Results (mean depth, straggling, vacancies, sputtering, backscatter, transmission) are the same to every printed digit, so the speed-up changes no physics. With this, SRIM-2013 (16 min 43 s for 10,000 ions, §3) is about 670× slower than OPTI-TRIM on one core.
 
 ## Questions for the graduate student
 

@@ -1419,3 +1419,98 @@ progress {
   border-left: 3px solid var(--series-4, #a86500);
   padding-left: 0.5rem;
 }
+
+/* Saving */
+.save-note {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--info-bg);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+
+.run-title {
+  margin-bottom: 1rem;
+}
+
+.run-title input {
+  width: 100%;
+}
+
+.field-label {
+  font-weight: 600;
+}
+
+.element-energies th,
+.element-energies td {
+  padding: 0.25rem 0.5rem;
+}
+
+.element-energies thead th {
+  text-align: left;
+}
+
+.element-energies tbody th {
+  text-align: left;
+}
+
+.element-energies input {
+  width: 6rem;
+}
+
+.saved-page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 72rem;
+}
+
+.saved-page h2 {
+  margin-top: 0;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.saved-table th,
+.saved-table td {
+  vertical-align: top;
+}
+
+.saved-table tbody th {
+  text-align: left;
+  white-space: normal;
+  min-width: 16rem;
+}
+
+.saved-table thead th:first-child {
+  text-align: left;
+}
+
+.saved-name {
+  display: block;
+  font-weight: 600;
+}
+
+.saved-desc {
+  display: block;
+  font-weight: 400;
+  margin: 0;
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.rename-form {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.rename-form input {
+  min-width: 12rem;
+}

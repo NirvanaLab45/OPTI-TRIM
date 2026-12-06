@@ -41,6 +41,15 @@ export function nextCheckpoint(done: number, rel: number | null, target: number,
   return Math.min(cap, Math.ceil(raw / mag) * mag);
 }
 
+/** Continue an earlier run: ions 0..startIndex-1 are already in priorTally. */
+export interface ResumeFrom {
+  startIndex: number;
+  /** The earlier run's merged tally, as JSON. */
+  priorTally: string;
+  /** Simulation time already spent (ms), so ions/s and totals stay right. */
+  priorMs: number;
+}
+
 export interface RunProgress {
   state: RunState;
   done: number;
@@ -93,8 +102,13 @@ export class SimulationRunner {
     private onResult: (r: MergedResult) => void,
     private workerCount = defaultWorkerCount(),
     private autoStop: AutoStop | null = null,
+    private resumeFrom: ResumeFrom | null = null,
   ) {
-    this.limit = autoStop ? Math.min(total, FIRST_CHECKPOINT) : total;
+    const start = resumeFrom?.startIndex ?? 0;
+    this.next = start;
+    this.done = start;
+    this.activeMs = resumeFrom?.priorMs ?? 0;
+    this.limit = autoStop ? Math.min(total, Math.max(FIRST_CHECKPOINT, start)) : total;
   }
 
   start() {
@@ -112,6 +126,8 @@ export class SimulationRunner {
             this.setState('running');
             this.timer = setInterval(() => void this.refresh(), REFRESH_MS);
             this.slots.forEach((s) => this.dispatch(s));
+            // A resumed run may already be at a checkpoint or at its maximum.
+            this.checkIdle();
           }
         } else if (msg.type === 'done') {
           slot.busy = false;
@@ -262,6 +278,7 @@ export class SimulationRunner {
             }),
         ),
       );
+      if (this.resumeFrom) jsons.unshift(this.resumeFrom.priorTally);
       const merged = await callEngine('mergeTallies', jsons);
       this.latest = merged;
       if (!this.disposed) this.onResult(merged);
@@ -299,7 +316,7 @@ export class SimulationRunner {
       autoStop: this.autoStop ? { ...this.autoStop, current: this.currentRel, cap: this.total, reached: this.reached } : undefined,
       workers: this.workerCount,
       elapsedMs: elapsed,
-      ionsPerSecond: elapsed > 0 ? (this.done / elapsed) * 1000 : 0,
+      ionsPerSecond: elapsed > 0 ? ((this.done - (this.resumeFrom?.startIndex ?? 0)) / Math.max(1, elapsed - (this.resumeFrom?.priorMs ?? 0))) * 1000 : 0,
       error,
     });
   }
