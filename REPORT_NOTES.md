@@ -202,6 +202,48 @@ Versions 1 and 2 are both kept (tags `v1.0` and `v2.0`), with built copies in th
 - OPTI-TRIM ranges are 2–6% deeper than SRIM's (§7), so the same recipe in SRIM would sit slightly shallower; spot-check the three energies in SRIM.
 - The substrate is still unknown; with a substrate behind the film, the last few nm would fill in a little.
 
+## 12. Carbon implant plan for the 200 nm Sm2Fe17 film (week 13 deliverable, done 2026-12-10)
+
+**Target carbon content.** Carbon does not fill the lattice as easily as nitrogen, so two targets were used:
+- **Sm2Fe17C2, 9.52 at.% C (7.60×10²¹ C/cm³):** realistic. Gas-phase carbonation in acetylene reaches x ≈ 2 (Kuhrt et al., *Appl. Phys. Lett.* 60, 2029 (1992), doi:10.1063/1.107108).
+- **Sm2Fe17C3, 13.6 at.% C (1.14×10²² C/cm³):** the same 3 interstitial sites as Sm2Fe17N3, for a direct comparison with nitrogen. Above an equilibrium carbon content Sm2Fe17Cx breaks down into Sm2Fe14C and α-Fe (Mao, Altounian, Ström-Olsen and Yang, *J. Mater. Res.*, 1999), so x = 3 is likely metastable; implantation is a non-equilibrium process, so whether C3 would survive is a question for the group.
+
+**Method:** the same as §11 (Quick mode, 7°, 7.89 g/cm³, 200 nm film with nothing behind it, 5 nm bins, minimax fit between 5 and 195 nm, energies up to 120 keV), with carbon (Z = 6). 23 energies at 100,000 ions (seed 1), plus a second set at 200,000 ions (seed 2) for every energy up to 120 keV; the fit used both sets together (300,000 ions per energy). The result was then checked against a third, independent set (seed 3, 200,000 ions).
+
+Three energies were not quite enough for carbon: 10, 40 and 110 keV fit to 18.4% but reached 20.0% (C3) and 20.9% (C2) in the independent check, always in the 190–195 nm slice, where the profile falls steeply. Adding 120 keV fixes it. Both targets use the same four energies; the C2 doses are 2/3 of the C3 doses.
+
+| Energy | Dose for C3 (C/cm²) | Dose for C2 (C/cm²) |
+|---|---|---|
+| 10 keV | 2.60×10¹⁶ | 1.73×10¹⁶ |
+| 40 keV | 5.45×10¹⁶ | 3.63×10¹⁶ |
+| 110 keV | 1.35×10¹⁷ | 8.99×10¹⁶ |
+| 120 keV | 1.16×10¹⁷ | 7.75×10¹⁶ |
+| **Total** | **3.32×10¹⁷** | **2.21×10¹⁷** |
+
+**Independent check (seed 3):**
+- **C3:** 11.1–15.9 at.% from 5 to 195 nm, largest deviation 18.5% (goal 20%), film average 13.4 at.%.
+- **C2:** 7.7–11.2 at.% from 5 to 195 nm, largest deviation 19.2%, film average 9.4 at.%.
+- **Edges:** first 5 nm 6.8 at.% (C3) / 4.6 at.% (C2); last 5 nm 6.3 / 4.3 at.%.
+- **Where the carbon goes:** 68% stays in the film, 28% passes into the substrate (mostly from 110 and 120 keV, which send 32% and 42% of their ions through the film), 5% backscatters.
+
+**Carbon compared with nitrogen (same film, C3 vs N3):**
+
+| | Nitrogen | Carbon |
+|---|---|---|
+| Mean depth at 10 keV | 15.8 nm | 18.1 nm |
+| Mean depth at 40 keV | 54.4 nm | 62.4 nm |
+| Backscattered at 10 keV | 13.6% | 14.3% |
+| Vacancies per ion at 40 keV | 172 | 150 |
+| Energies needed | 3 (10, 40, 120 keV) | 4 (10, 40, 110, 120 keV) |
+| Total dose for 13.6 at.% | 3.05×10¹⁷ | 3.32×10¹⁷ |
+| Largest deviation (independent check) | 18.7% | 18.5% |
+| Stays in the film | 75% | 68% |
+| Passes into the substrate | 20% | 28% |
+
+Carbon is lighter (12.0 u vs 14.0 u), so at the same energy it goes about 15% deeper, does a little less damage per ion, and more of it passes through the film. Because more of the deep implant is lost to the substrate, carbon needs slightly more total dose for the same concentration.
+
+**Caveats:** the same as §11 (no sputtering, no diffusion or swelling, static model, OPTI-TRIM 2–6% deeper than SRIM, unknown substrate). Spot-check 10, 40 and 110 keV carbon in SRIM along with the nitrogen energies.
+
 ## Questions for the graduate student
 
 1. What substrate is the 200 nm Sm2Fe17 film deposited on, and how thick is it?
