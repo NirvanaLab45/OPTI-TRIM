@@ -16,6 +16,18 @@ All runs: OPTI-TRIM engine, Quick (NRT) mode, 7° tilt, 200 nm Sm2Fe17 at 7.89 g
 
 The ranges are from independent check runs, not the runs used for fitting.
 
+## Charts
+
+How the implants add up by depth (colored lines: each energy; gray: the total; dashed: the target; shaded: within 20%):
+
+![Nitrogen depth profile](figures/nitrogen_profile.png)
+
+![Carbon C3 depth profile](figures/carbon_C3_profile.png)
+
+The `.svg` versions in `figures/` scale to any size. Made with `plot.cjs` from the check runs:
+
+    node plot.cjs nitrogen out.svg "Title" Nitrogen check .out 3 10:2.0e16 40:5.9e16 120:2.26e17
+
 ## Files
 
 **`nitrogen/`**
